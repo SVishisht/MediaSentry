@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mediasentry.model/1",
+  "title": "MediaSentry exported classifier (multinomial logistic regression)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "model_version", "model_type", "feature_schema", "feature_names",
+    "feature_transforms", "scaler", "classes", "coefficients", "intercepts", "training"
+  ],
+  "properties": {
+    "schema": { "const": "mediasentry.model/1" },
+    "model_version": { "type": "string", "minLength": 1 },
+    "model_type": { "const": "multinomial_logistic_regression" },
+    "feature_schema": { "const": "features/v1" },
+    "feature_names": {
+      "type": "array",
+      "prefixItems": [
+        { "const": "laplacian_var" }, { "const": "tenengrad_mean" }, { "const": "luma_mean" },
+        { "const": "luma_std" }, { "const": "dark_fraction" }, { "const": "bright_fraction" },
+        { "const": "black_fraction" }, { "const": "clipped_fraction" }, { "const": "edge_density" },
+        { "const": "entropy" }
+      ],
+      "minItems": 10,
+      "maxItems": 10
+    },
+    "feature_transforms": {
+      "type": "array",
+      "items": { "enum": ["identity", "log1p"] },
+      "minItems": 10,
+      "maxItems": 10
+    },
+    "scaler": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mean", "scale"],
+      "properties": {
+        "mean": { "type": "array", "items": { "type": "number" }, "minItems": 10, "maxItems": 10 },
+        "scale": {
+          "type": "array",
+          "items": { "type": "number", "exclusiveMinimum": 0 },
+          "minItems": 10,
+          "maxItems": 10
+        }
+      }
+    },
+    "classes": {
+      "type": "array",
+      "items": { "enum": ["usable", "blurry", "underexposed", "overexposed", "black_frame"] },
+      "minItems": 5,
+      "maxItems": 5,
+      "uniqueItems": true
+    },
+    "coefficients": {
+      "description": "One row per class (same order as `classes`), one column per feature.",
+      "type": "array",
+      "items": { "type": "array", "items": { "type": "number" }, "minItems": 10, "maxItems": 10 },
+      "minItems": 5,
+      "maxItems": 5
+    },
+    "intercepts": { "type": "array", "items": { "type": "number" }, "minItems": 5, "maxItems": 5 },
+    "training": {
+      "type": "object",
+      "required": [
+        "seed", "dataset_hash", "synthetic_data", "python_version", "numpy_version",
+        "scikit_learn_version"
+      ],
+      "properties": {
+        "seed": { "type": "integer" },
+        "dataset_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "synthetic_data": { "const": true },
+        "regularization_C": { "type": "number", "exclusiveMinimum": 0 },
+        "class_weight": { "type": "string" },
+        "n_train_samples": { "type": "integer", "minimum": 1 },
+        "n_train_scenes": { "type": "integer", "minimum": 1 },
+        "python_version": { "type": "string" },
+        "numpy_version": { "type": "string" },
+        "scikit_learn_version": { "type": "string" }
+      }
+    }
+  }
+}
