@@ -1,0 +1,90 @@
+#include "test_support.hpp"
+
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <stdexcept>
+
+#include <unistd.h>
+
+#include "mediasentry/synth/synth.hpp"
+
+namespace mstest {
+
+namespace fs = std::filesystem;
+
+std::string source_dir() { return MEDIASENTRY_SOURCE_DIR; }
+
+std::string media_dir() {
+  const std::string dir = MEDIASENTRY_TEST_MEDIA_DIR;
+  fs::create_directories(dir);
+  return dir;
+}
+
+std::string model_path() { return source_dir() + "/models/model.json"; }
+
+std::string truth_path(const std::string& clip_path) { return clip_path + ".truth.json"; }
+
+std::string ensure_clip(const ClipSpec& s) {
+  std::ostringstream name;
+  name << s.scenario << "_" << s.width << "x" << s.height << "_" << s.fps << "fps_"
+       << static_cast<int>(s.duration * 1000) << "ms_" << s.codec << "_seed" << s.seed
+       << (s.vfr ? "_vfr" : "") << (s.pixel_format.empty() ? "" : "_" + s.pixel_format)
+       << (s.rotation ? "_rot" + std::to_string(s.rotation) : "") << "_"
+       << mediasentry::kSynthGeneratorVersion[6];
+  const std::string final_clip = media_dir() + "/" + name.str() + s.extension;
+  const std::string final_truth = truth_path(final_clip);
+  if (fs::exists(final_clip) && fs::exists(final_truth)) return final_clip;
+
+  // Generate under a process-unique name, then rename, so parallel test processes never see
+  // a half-written file.
+  const std::string tmp_clip =
+      media_dir() + "/" + name.str() + ".gen" + std::to_string(getpid()) + s.extension;
+  const std::string tmp_truth = tmp_clip + ".truth.json";
+  mediasentry::SynthOptions o;
+  o.scenario = s.scenario;
+  o.output = tmp_clip;
+  o.truth_path = tmp_truth;
+  o.width = s.width;
+  o.height = s.height;
+  o.fps = s.fps;
+  o.duration = s.duration;
+  o.codec = s.codec;
+  o.seed = s.seed;
+  o.vfr = s.vfr;
+  o.pixel_format = s.pixel_format;
+  o.rotation = s.rotation;
+  mediasentry::generate_synth_clip(o);
+  fs::rename(tmp_truth, final_truth);
+  fs::rename(tmp_clip, final_clip);
+  return final_clip;
+}
+
+nlohmann::json load_json(const std::string& path) {
+  std::ifstream in(path);
+  if (!in) throw std::runtime_error("cannot open " + path);
+  nlohmann::json j;
+  in >> j;
+  return j;
+}
+
+std::vector<unsigned char> read_file(const std::string& path) {
+  std::ifstream in(path, std::ios::binary);
+  if (!in) throw std::runtime_error("cannot open " + path);
+  return std::vector<unsigned char>((std::istreambuf_iterator<char>(in)),
+                                    std::istreambuf_iterator<char>());
+}
+
+void write_file(const std::string& path, const std::vector<unsigned char>& data) {
+  std::ofstream out(path, std::ios::binary | std::ios::trunc);
+  if (!out) throw std::runtime_error("cannot write " + path);
+  out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+}
+
+std::string temp_path(const std::string& name) {
+  const std::string dir = media_dir() + "/tmp";
+  fs::create_directories(dir);
+  return dir + "/" + std::to_string(getpid()) + "_" + name;
+}
+
+}  // namespace mstest

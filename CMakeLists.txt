@@ -49,18 +49,18 @@ set(MEDIASENTRY_SOURCES
   src/core/error.cpp
   src/core/version.cpp
   src/core/config.cpp
-#PENDING   src/io/video_decoder.cpp
-#PENDING   src/io/video_encoder.cpp
-#PENDING   src/io/image_io.cpp
-#PENDING   src/synth/synth.cpp
-#PENDING   src/analysis/feature_extractor.cpp
-#PENDING   src/analysis/feature_table.cpp
+  src/io/video_decoder.cpp
+  src/io/video_encoder.cpp
+  src/io/image_io.cpp
+  src/synth/synth.cpp
+  src/analysis/feature_extractor.cpp
+  src/analysis/feature_table.cpp
 #PENDING   src/analysis/temporal_detector.cpp
 #PENDING   src/analysis/segmenter.cpp
 #PENDING   src/ml/model.cpp
 #PENDING   src/pipeline/pipeline.cpp
 #PENDING   src/pipeline/bench.cpp
-#PENDING   src/report/report.cpp
+  src/report/report.cpp
   src/util/memory_usage.cpp
   src/util/system_info.cpp
 )
@@ -86,12 +86,13 @@ if(MEDIASENTRY_BUILD_TESTS)
   find_package(GTest REQUIRED)
   include(GoogleTest)
   add_executable(mediasentry_tests
-#PENDING     tests/cpp/test_support.cpp
+    tests/cpp/test_support.cpp
     tests/cpp/test_core.cpp
-#PENDING     tests/cpp/test_features.cpp
+    tests/cpp/test_features.cpp
+    tests/cpp/test_feature_table.cpp
 #PENDING     tests/cpp/test_model.cpp
-#PENDING     tests/cpp/test_media.cpp
-#PENDING     tests/cpp/test_synth.cpp
+    tests/cpp/test_media.cpp
+    tests/cpp/test_synth.cpp
 #PENDING     tests/cpp/test_temporal.cpp
 #PENDING     tests/cpp/test_pipeline.cpp
 #PENDING     tests/cpp/test_report.cpp
