@@ -1,0 +1,17 @@
+build/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/*
+!data/.gitkeep
+reports/*
+!reports/.gitkeep
+bench/media/
+*.mp4
+*.avi
+*.webm
+*.mkv
+*.tmp
+compile_commands.json
+.DS_Store
