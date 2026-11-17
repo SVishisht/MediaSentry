@@ -1,0 +1,551 @@
+{
+  "schema": "mediasentry.temporal-eval/1",
+  "synthetic_data": true,
+  "iou_threshold": 0.5,
+  "analysis_settings": "sampling 5.0 (timestamp), freeze_threshold 0.003, min_freeze_seconds 1.0, min_freeze_frames 3, segment_min_seconds 0.4, segment_gap_seconds 0.5",
+  "config": {
+    "sampling_mode": "timestamp",
+    "sample_fps": 5.0,
+    "analysis_long_side": 640,
+    "max_frames": 0,
+    "freeze_threshold": 0.003,
+    "min_freeze_seconds": 1.0,
+    "min_freeze_frames": 3,
+    "static_scene_threshold": 0.006,
+    "black_fraction_threshold": 0.98,
+    "segment_min_seconds": 0.4,
+    "segment_gap_seconds": 0.5,
+    "include_frames": true,
+    "include_path": false
+  },
+  "evaluation_clips": 72,
+  "evaluation_seeds": "101-112",
+  "tuning_clips": 48,
+  "tuning_seeds": "1-6",
+  "evaluation": {
+    "overall": {
+      "frozen": {
+        "clips": 60,
+        "truth_intervals": 72,
+        "detected_intervals": 72,
+        "matched": 72,
+        "precision": 1.0,
+        "recall": 1.0,
+        "mean_start_error_seconds": 0.08684259259259274,
+        "mean_end_error_seconds": 0.09890277777777774,
+        "mean_boundary_error_seconds": 0.09287268518518524,
+        "max_boundary_error_seconds": 0.20000000000000107,
+        "mean_iou": 0.9035334097325544
+      },
+      "black": {
+        "clips": 60,
+        "truth_intervals": 24,
+        "detected_intervals": 24,
+        "matched": 24,
+        "precision": 1.0,
+        "recall": 1.0,
+        "mean_start_error_seconds": 0.07061111111111161,
+        "mean_end_error_seconds": 0.11440277777777795,
+        "mean_boundary_error_seconds": 0.09250694444444478,
+        "max_boundary_error_seconds": 0.1999999999999993,
+        "mean_iou": 0.8862472782926485
+      },
+      "blurred": {
+        "clips": 60,
+        "truth_intervals": 24,
+        "detected_intervals": 24,
+        "matched": 24,
+        "precision": 1.0,
+        "recall": 1.0,
+        "mean_start_error_seconds": 0.07213888888888885,
+        "mean_end_error_seconds": 0.10494444444444467,
+        "mean_boundary_error_seconds": 0.08854166666666675,
+        "max_boundary_error_seconds": 0.1999999999999993,
+        "mean_iou": 0.8907752989609152
+      },
+      "dark": {
+        "clips": 60,
+        "truth_intervals": 24,
+        "detected_intervals": 24,
+        "matched": 24,
+        "precision": 1.0,
+        "recall": 1.0,
+        "mean_start_error_seconds": 0.10154166666666659,
+        "mean_end_error_seconds": 0.10484722222222204,
+        "mean_boundary_error_seconds": 0.10319444444444431,
+        "max_boundary_error_seconds": 0.23066666666666613,
+        "mean_iou": 0.873379838163637
+      },
+      "overexposed": {
+        "clips": 60,
+        "truth_intervals": 24,
+        "detected_intervals": 24,
+        "matched": 24,
+        "precision": 1.0,
+        "recall": 1.0,
+        "mean_start_error_seconds": 0.07395833333333325,
+        "mean_end_error_seconds": 0.11715277777777733,
+        "mean_boundary_error_seconds": 0.09555555555555528,
+        "max_boundary_error_seconds": 0.20199999999999996,
+        "mean_iou": 0.8781162862615618
+      }
+    },
+    "by_group": {
+      "libx264": {
+        "frozen": {
+          "clips": 36,
+          "truth_intervals": 36,
+          "detected_intervals": 36,
+          "matched": 36,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.07777777777777797,
+          "mean_end_error_seconds": 0.10370370370370369,
+          "mean_boundary_error_seconds": 0.09074074074074083,
+          "max_boundary_error_seconds": 0.20000000000000107,
+          "mean_iou": 0.9045673835925885
+        },
+        "black": {
+          "clips": 36,
+          "truth_intervals": 12,
+          "detected_intervals": 12,
+          "matched": 12,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.0750000000000004,
+          "mean_end_error_seconds": 0.11944444444444458,
+          "mean_boundary_error_seconds": 0.09722222222222249,
+          "max_boundary_error_seconds": 0.1999999999999993,
+          "mean_iou": 0.8832442759477962
+        },
+        "blurred": {
+          "clips": 36,
+          "truth_intervals": 12,
+          "detected_intervals": 12,
+          "matched": 12,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.06944444444444431,
+          "mean_end_error_seconds": 0.11666666666666688,
+          "mean_boundary_error_seconds": 0.0930555555555556,
+          "max_boundary_error_seconds": 0.1999999999999993,
+          "mean_iou": 0.8861652581781382
+        },
+        "dark": {
+          "clips": 36,
+          "truth_intervals": 12,
+          "detected_intervals": 12,
+          "matched": 12,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.09999999999999998,
+          "mean_end_error_seconds": 0.10277777777777757,
+          "mean_boundary_error_seconds": 0.10138888888888876,
+          "max_boundary_error_seconds": 0.1999999999999993,
+          "mean_iou": 0.8773359810643537
+        },
+        "overexposed": {
+          "clips": 36,
+          "truth_intervals": 12,
+          "detected_intervals": 12,
+          "matched": 12,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.07777777777777761,
+          "mean_end_error_seconds": 0.12222222222222186,
+          "mean_boundary_error_seconds": 0.09999999999999974,
+          "max_boundary_error_seconds": 0.1999999999999993,
+          "mean_iou": 0.8730659407391226
+        }
+      },
+      "libx264 vfr": {
+        "frozen": {
+          "clips": 12,
+          "truth_intervals": 18,
+          "detected_intervals": 18,
+          "matched": 18,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.10662962962962955,
+          "mean_end_error_seconds": 0.09375925925925904,
+          "mean_boundary_error_seconds": 0.10019444444444431,
+          "max_boundary_error_seconds": 0.17099999999999982,
+          "mean_iou": 0.8984435675151978
+        },
+        "black": {
+          "clips": 12,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.03800000000000051,
+          "mean_end_error_seconds": 0.10761111111111117,
+          "mean_boundary_error_seconds": 0.07280555555555585,
+          "max_boundary_error_seconds": 0.18533333333333246,
+          "mean_iou": 0.9049733399087975
+        },
+        "blurred": {
+          "clips": 12,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.07188888888888938,
+          "mean_end_error_seconds": 0.08088888888888864,
+          "mean_boundary_error_seconds": 0.076388888888889,
+          "max_boundary_error_seconds": 0.16600000000000037,
+          "mean_iou": 0.9055259026270294
+        },
+        "dark": {
+          "clips": 12,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.09505555555555538,
+          "mean_end_error_seconds": 0.1360555555555553,
+          "mean_boundary_error_seconds": 0.11555555555555534,
+          "max_boundary_error_seconds": 0.23066666666666613,
+          "mean_iou": 0.8541636605590917
+        },
+        "overexposed": {
+          "clips": 12,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.08472222222222243,
+          "mean_end_error_seconds": 0.11305555555555517,
+          "mean_boundary_error_seconds": 0.0988888888888888,
+          "max_boundary_error_seconds": 0.20199999999999996,
+          "mean_iou": 0.8746713307457519
+        }
+      },
+      "mpeg4": {
+        "frozen": {
+          "clips": 12,
+          "truth_intervals": 18,
+          "detected_intervals": 18,
+          "matched": 18,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.08518518518518545,
+          "mean_end_error_seconds": 0.09444444444444455,
+          "mean_boundary_error_seconds": 0.089814814814815,
+          "max_boundary_error_seconds": 0.20000000000000107,
+          "mean_iou": 0.9065553042298424
+        },
+        "black": {
+          "clips": 12,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.09444444444444515,
+          "mean_end_error_seconds": 0.11111111111111145,
+          "mean_boundary_error_seconds": 0.1027777777777783,
+          "max_boundary_error_seconds": 0.16666666666666785,
+          "mean_iou": 0.8735272213662038
+        },
+        "blurred": {
+          "clips": 12,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.07777777777777743,
+          "mean_end_error_seconds": 0.10555555555555629,
+          "mean_boundary_error_seconds": 0.09166666666666685,
+          "max_boundary_error_seconds": 0.16666666666666785,
+          "mean_iou": 0.8852447768603553
+        },
+        "dark": {
+          "clips": 12,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.11111111111111101,
+          "mean_end_error_seconds": 0.07777777777777772,
+          "mean_boundary_error_seconds": 0.09444444444444437,
+          "max_boundary_error_seconds": 0.16666666666666674,
+          "mean_iou": 0.8846837299667488
+        },
+        "overexposed": {
+          "clips": 12,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.05555555555555536,
+          "mean_end_error_seconds": 0.11111111111111042,
+          "mean_boundary_error_seconds": 0.08333333333333288,
+          "max_boundary_error_seconds": 0.1999999999999993,
+          "mean_iou": 0.89166193282225
+        }
+      }
+    },
+    "moving_clips": 12,
+    "false_freezes_on_moving_clips": 0,
+    "black_intervals_also_reported_as_freeze": 0,
+    "static": {
+      "clips": 12,
+      "static_scene_risk": 12,
+      "freeze_intervals": 12,
+      "max_confidence": 0.4384610443361274
+    }
+  },
+  "tuning_set_metrics": {
+    "overall": {
+      "frozen": {
+        "clips": 36,
+        "truth_intervals": 36,
+        "detected_intervals": 36,
+        "matched": 36,
+        "precision": 1.0,
+        "recall": 1.0,
+        "mean_start_error_seconds": 0.08703703703703726,
+        "mean_end_error_seconds": 0.12407407407407368,
+        "mean_boundary_error_seconds": 0.10555555555555547,
+        "max_boundary_error_seconds": 0.20000000000000018,
+        "mean_iou": 0.8962644072968483
+      },
+      "black": {
+        "clips": 36,
+        "truth_intervals": 12,
+        "detected_intervals": 12,
+        "matched": 12,
+        "precision": 1.0,
+        "recall": 1.0,
+        "mean_start_error_seconds": 0.07777777777777795,
+        "mean_end_error_seconds": 0.11111111111111042,
+        "mean_boundary_error_seconds": 0.09444444444444418,
+        "max_boundary_error_seconds": 0.1999999999999993,
+        "mean_iou": 0.8813874152473752
+      },
+      "blurred": {
+        "clips": 36,
+        "truth_intervals": 12,
+        "detected_intervals": 12,
+        "matched": 12,
+        "precision": 1.0,
+        "recall": 1.0,
+        "mean_start_error_seconds": 0.08888888888888898,
+        "mean_end_error_seconds": 0.13888888888888884,
+        "mean_boundary_error_seconds": 0.11388888888888891,
+        "max_boundary_error_seconds": 0.20000000000000107,
+        "mean_iou": 0.8677537970172429
+      },
+      "dark": {
+        "clips": 36,
+        "truth_intervals": 12,
+        "detected_intervals": 12,
+        "matched": 12,
+        "precision": 1.0,
+        "recall": 1.0,
+        "mean_start_error_seconds": 0.03333333333333355,
+        "mean_end_error_seconds": 0.12222222222222157,
+        "mean_boundary_error_seconds": 0.07777777777777756,
+        "max_boundary_error_seconds": 0.1999999999999993,
+        "mean_iou": 0.9044253434062989
+      },
+      "overexposed": {
+        "clips": 36,
+        "truth_intervals": 12,
+        "detected_intervals": 12,
+        "matched": 12,
+        "precision": 1.0,
+        "recall": 1.0,
+        "mean_start_error_seconds": 0.08333333333333326,
+        "mean_end_error_seconds": 0.11111111111111094,
+        "mean_boundary_error_seconds": 0.0972222222222221,
+        "max_boundary_error_seconds": 0.16666666666666652,
+        "mean_iou": 0.8850690975690978
+      }
+    },
+    "by_group": {
+      "libx264": {
+        "frozen": {
+          "clips": 18,
+          "truth_intervals": 18,
+          "detected_intervals": 18,
+          "matched": 18,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.08703703703703726,
+          "mean_end_error_seconds": 0.12407407407407368,
+          "mean_boundary_error_seconds": 0.10555555555555547,
+          "max_boundary_error_seconds": 0.20000000000000018,
+          "mean_iou": 0.8962644072968483
+        },
+        "black": {
+          "clips": 18,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.07777777777777795,
+          "mean_end_error_seconds": 0.11111111111111042,
+          "mean_boundary_error_seconds": 0.09444444444444418,
+          "max_boundary_error_seconds": 0.1999999999999993,
+          "mean_iou": 0.8813874152473752
+        },
+        "blurred": {
+          "clips": 18,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.08888888888888898,
+          "mean_end_error_seconds": 0.13888888888888884,
+          "mean_boundary_error_seconds": 0.11388888888888891,
+          "max_boundary_error_seconds": 0.20000000000000107,
+          "mean_iou": 0.8677537970172429
+        },
+        "dark": {
+          "clips": 18,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.03333333333333355,
+          "mean_end_error_seconds": 0.12222222222222157,
+          "mean_boundary_error_seconds": 0.07777777777777756,
+          "max_boundary_error_seconds": 0.1999999999999993,
+          "mean_iou": 0.9044253434062989
+        },
+        "overexposed": {
+          "clips": 18,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.08333333333333326,
+          "mean_end_error_seconds": 0.11111111111111094,
+          "mean_boundary_error_seconds": 0.0972222222222221,
+          "max_boundary_error_seconds": 0.16666666666666652,
+          "mean_iou": 0.8850690975690978
+        }
+      },
+      "mpeg4": {
+        "frozen": {
+          "clips": 18,
+          "truth_intervals": 18,
+          "detected_intervals": 18,
+          "matched": 18,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.08703703703703726,
+          "mean_end_error_seconds": 0.12407407407407368,
+          "mean_boundary_error_seconds": 0.10555555555555547,
+          "max_boundary_error_seconds": 0.20000000000000018,
+          "mean_iou": 0.8962644072968483
+        },
+        "black": {
+          "clips": 18,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.07777777777777795,
+          "mean_end_error_seconds": 0.11111111111111042,
+          "mean_boundary_error_seconds": 0.09444444444444418,
+          "max_boundary_error_seconds": 0.1999999999999993,
+          "mean_iou": 0.8813874152473752
+        },
+        "blurred": {
+          "clips": 18,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.08888888888888898,
+          "mean_end_error_seconds": 0.13888888888888884,
+          "mean_boundary_error_seconds": 0.11388888888888891,
+          "max_boundary_error_seconds": 0.20000000000000107,
+          "mean_iou": 0.8677537970172429
+        },
+        "dark": {
+          "clips": 18,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.03333333333333355,
+          "mean_end_error_seconds": 0.12222222222222157,
+          "mean_boundary_error_seconds": 0.07777777777777756,
+          "max_boundary_error_seconds": 0.1999999999999993,
+          "mean_iou": 0.9044253434062989
+        },
+        "overexposed": {
+          "clips": 18,
+          "truth_intervals": 6,
+          "detected_intervals": 6,
+          "matched": 6,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_start_error_seconds": 0.08333333333333326,
+          "mean_end_error_seconds": 0.11111111111111094,
+          "mean_boundary_error_seconds": 0.0972222222222221,
+          "max_boundary_error_seconds": 0.16666666666666652,
+          "mean_iou": 0.8850690975690978
+        }
+      }
+    },
+    "moving_clips": 12,
+    "false_freezes_on_moving_clips": 0,
+    "black_intervals_also_reported_as_freeze": 0,
+    "static": {
+      "clips": 12,
+      "static_scene_risk": 12,
+      "freeze_intervals": 12,
+      "max_confidence": 0.43808601202565145
+    }
+  },
+  "tuning_difference_statistics": {
+    "inside black interval": {
+      "pairs": 86,
+      "min": 0.0,
+      "median": 0.0,
+      "p90": 0.0,
+      "max": 0.0
+    },
+    "inside frozen interval": {
+      "pairs": 346,
+      "min": 0.0,
+      "median": 0.0,
+      "p90": 0.0008629493464052287,
+      "max": 0.0015097358387799564
+    },
+    "moving content": {
+      "pairs": 2172,
+      "min": 0.0076627178649237475,
+      "median": 0.04785539215686275,
+      "p90": 0.060263480392156864,
+      "max": 0.4985719635076253
+    },
+    "static scene": {
+      "pairs": 708,
+      "min": 0.0,
+      "median": 0.00014467592592592592,
+      "p90": 0.001290168845315904,
+      "max": 0.0017735566448801744
+    }
+  },
+  "threshold_note": "`freeze_threshold` = 0.003 lies between the largest difference inside a frozen interval (0.00151) and the smallest difference of moving content (0.00766) on the tuning clips. `static_scene_threshold` = 0.006 lies between the largest static-scene difference (0.00177) and the smallest moving-content difference."
+}

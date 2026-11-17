@@ -128,3 +128,65 @@ apt (now `scripts/setup_linux.sh`).
   multiple of 90.
 - Note: the sign convention of `av_display_rotation_set` differs between FFmpeg releases, so
   the encoder sets the matrix and verifies it with `av_display_rotation_get`.
+
+## D11. Pipeline threading model and memory bound
+
+- Context: the design is decode thread -> bounded queue -> workers -> reorder buffer ->
+  sequential temporal stage, with bounded memory and identical output for any thread count.
+- Decision: `--threads 1` runs everything in the calling thread (reference path, no queue).
+  `--threads N` (N > 1) runs one decode thread (demux, decode, sample, convert/scale), N workers
+  (features, inference, signature) and the calling thread as the ordered collector. Frame
+  buffers come from a `FramePool` of `queue_capacity + N + 1` slots; a slot is returned only
+  when its result has been emitted in sample order, so the pool bounds the queue, the workers
+  and the reorder buffer at once. Bound: `(queue_capacity + N + 1) x width x height x 3` bytes
+  of frame data (7.6 MiB for 640x360 with the defaults and N = 2).
+- Alternatives: returning the buffer when the worker finishes (the reorder buffer would then
+  need its own limit); a lock-free queue (not needed at a few hundred frames per second).
+- Consequence: a slow frame delays the release of later buffers; this is the intended
+  back-pressure. Per-frame records (about 0.3 kB each) are kept for the report, so that part
+  grows with the number of sampled frames.
+
+## D12. Temporal defaults were tuned on tuning seeds only
+
+- Context: `freeze_threshold` and `static_scene_threshold` need values.
+- Evidence (`scripts/eval_temporal.sh`, tuning clips, seeds 1-6, libx264 and mpeg4, table in
+  `models/temporal_evaluation.md`): largest signature difference inside a frozen interval
+  0.00151, largest on static scenes 0.00177, smallest for moving content 0.00766.
+- Decision: `freeze_threshold = 0.003`, `static_scene_threshold = 0.006`. Ground-truth metrics
+  are reported only on clips with evaluation seeds 101-112.
+- Rule for black frames: an unchanged run in which at least half of the frames carry the
+  heuristic black flag is listed under `black_segments` and counted in
+  `temporal.suppressed_black_runs`, not reported as a freeze; a run with fewer black frames is
+  reported with `overlaps_black = true`.
+- `static_scene_risk` uses the median difference of frame pairs *outside* the detected
+  unchanged runs (or the absence of any such pair), so a moving video with long freezes does
+  not trigger it while a static scene does.
+- `segment_gap_seconds` default changed from 0.25 to 0.5 so that a single disagreeing frame at
+  the default 5 fps sampling (0.4 s between its neighbours) is bridged.
+
+## D13. Sanitizer run: one third-party leak is suppressed
+
+- Context: under the `asan` preset the HEVC media-matrix test failed with LeakSanitizer reports
+  whose stacks are entirely inside `libx265.so` (`x265_encoder_open` -> `SAO::create`).
+- Evidence: 61 allocations, 9309 bytes per encoder instance, reported by
+  `LSAN_OPTIONS=suppressions=... ./mediasentry_tests --gtest_filter='*hevc_mp4'`; the
+  `AVCodecContext` is released by the RAII deleter (`avcodec_free_context`).
+- Decision: suppress `leak:libx265` only, through `__lsan_default_suppressions()` compiled into
+  the test binary for sanitizer builds (`tests/cpp/test_support.cpp`). All other leaks still
+  fail the suite.
+- Note: the earlier CTest `ENVIRONMENT` property listed three variables, of which CTest applied
+  only the first; sanitizer options that matter are now compiled in.
+
+## D14. Report timing of its own write
+
+- Context: the report must contain stage timings including "report write", but a file cannot
+  contain the time it took to write itself.
+- Decision: `performance.stage_seconds.report_write` is the time to build and serialize the
+  document once (measured before the final write). The benchmark measures the complete write
+  (build + serialize + temp file + rename) and reports that as its `report_write` stage.
+
+## D15. Pipeline, CLI and report share one commit
+
+- Context: the pipeline (9), the analyzer/CLI/report (10) and their tests (11) were built and
+  verified together; the codec round-trip evaluation (12) is a step of `scripts/train.sh` and
+  was committed with training (`models/metrics.json`, section `codec_robustness`).

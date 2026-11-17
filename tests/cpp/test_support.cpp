@@ -88,3 +88,17 @@ std::string temp_path(const std::string& name) {
 }
 
 }  // namespace mstest
+
+#if defined(MEDIASENTRY_SANITIZE)
+// Sanitizer defaults for the test binary (asan preset). They are compiled in, so they apply
+// however the tests are started (ctest, directly, or under a debugger).
+extern "C" {
+// libx265 3.5 (Ubuntu 24.04) does not free the SAO buffers it allocates in
+// x265_encoder_open() when the encoder is closed. Allocation and missing free are both inside
+// libx265.so; MediaSentry releases the AVCodecContext through its RAII deleter. Only leaks
+// whose stack passes through libx265 are suppressed (docs/DECISIONS.md, D13).
+const char* __lsan_default_suppressions() { return "leak:libx265\n"; }
+const char* __lsan_default_options() { return "print_suppressions=0"; }
+const char* __ubsan_default_options() { return "print_stacktrace=1"; }
+}
+#endif

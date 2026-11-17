@@ -5,8 +5,10 @@
 #include <atomic>
 #include <cmath>
 #include <csignal>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
+#include <algorithm>
 #include <iostream>
 #include <map>
 #include <set>
@@ -19,6 +21,9 @@
 #include "mediasentry/core/version.hpp"
 #include "mediasentry/io/video_decoder.hpp"
 #include "mediasentry/io/video_encoder.hpp"
+#include "mediasentry/ml/model.hpp"
+#include "mediasentry/pipeline/bench.hpp"
+#include "mediasentry/pipeline/pipeline.hpp"
 #include "mediasentry/report/report.hpp"
 #include "mediasentry/synth/synth.hpp"
 
@@ -103,8 +108,62 @@ Options:
   --analysis-long-side PX longer side of the analysis frame (default 640)
 )";
 
+const char* const kAnalyzeHelp =
+    R"(Usage: mediasentry analyze <video> --model <model.json> --output <report.json>
+                           [--sample-fps F | --every-n N] [--threads N] [--analysis-long-side PX]
+                           [--freeze-threshold X] [--min-freeze-seconds S] [--min-freeze-frames K]
+                           [--config <file.json>] [--no-frames] [--include-path]
+                           [--max-frames N] [--quiet]
+
+Decodes the video, classifies sampled frames, detects frozen intervals and defect segments,
+prints a summary and writes a JSON report (schema mediasentry.report/1).
+
+Options:
+  --model FILE             exported model (models/model.json after scripts/train.sh)
+  --output FILE            report destination, written atomically
+  --sample-fps F           analyze F frames per second of media time (default 5)
+  --every-n N              analyze every Nth decoded frame instead (not with --sample-fps)
+  --threads N              worker threads, 1-64 (default: hardware concurrency, at most 8);
+                           1 runs everything in one thread; results do not depend on N
+  --decoder-threads N      libavcodec decoder threads (default: same as --threads)
+  --analysis-long-side PX  longer side of the analyzed frame (default 640; the bundled model
+                           was trained at 640)
+  --freeze-threshold X     signature difference below which frames count as unchanged, (0, 1]
+  --min-freeze-seconds S   minimum duration of a freeze (default 1.0)
+  --min-freeze-frames K    minimum number of sampled frames in a freeze (default 3)
+  --config FILE            JSON file with defaults (see config/default.json);
+                           precedence: command line > --config > built-in defaults
+  --no-frames              leave per-frame records out of the report
+  --include-path           store the full input path in the report (default: file name only)
+  --max-frames N           stop after N decoded frames
+  --quiet                  do not print the summary
+)";
+
+const char* const kBenchHelp =
+    R"(Usage: mediasentry bench <video> --model <model.json> --output <bench.json>
+                         [--threads 1,2,4,8] [--repeat N] [--warmup N]
+                         [--sample-fps F | --every-n N] [--analysis-long-side PX]
+                         [--max-frames N] [--label TEXT] [--tuning KEY=0|1]...
+
+Measures the analysis pipeline. Every thread count runs in its own process (so that peak RSS
+is per configuration): warm-up runs, then N measured end-to-end analyses, then decode-only
+passes. Writes a mediasentry.bench/1 JSON document and prints a table.
+
+Options:
+  --threads LIST    comma-separated worker thread counts (default: 1,2,4,<hardware threads>)
+  --repeat N        measured repetitions per configuration (default 5)
+  --warmup N        unmeasured warm-up repetitions (default 1)
+  --sample-fps F    timestamp sampling rate (default 5)
+  --every-n N       sample every Nth frame instead (1 = every frame)
+  --label TEXT      free text stored in the result
+  --tuning KEY=0|1  switch one optimization off (0) or on (1), for before/after measurements:
+                    fused_convert, convert_sampled_only, use_frame_pool, limit_opencv_threads
+)";
+
 void print_help_for(const std::string& command, FILE* out) {
   if (command == "inspect") std::fputs(kInspectHelp, out);
+  else if (command == "analyze") std::fputs(kAnalyzeHelp, out);
+  else if (command == "bench" || command == "bench-run") std::fputs(kBenchHelp, out);
   else if (command == "synth") std::fputs(kSynthHelp, out);
   else if (command == "extract-features") std::fputs(kExtractHelp, out);
   else std::fputs(kGlobalHelp, out);
@@ -382,7 +441,241 @@ int cmd_extract_features(const std::vector<std::string>& args) {
   return kExitSuccess;
 }
 
-int run(const std::vector<std::string>& argv, std::string& command) {
+// ---------------------------------------------------------------------------------------------
+// SIGINT handling: the handler only sets a flag that the pipeline polls once per frame.
+// ---------------------------------------------------------------------------------------------
+
+std::atomic<bool> g_interrupted{false};
+
+extern "C" void on_sigint(int) { g_interrupted.store(true); }
+
+void install_sigint_handler() {
+  struct sigaction sa {};
+  sa.sa_handler = on_sigint;
+  sigemptyset(&sa.sa_mask);
+  sa.sa_flags = 0;
+  sigaction(SIGINT, &sa, nullptr);
+}
+
+// Applies the sampling / analysis options shared by `analyze` and `bench`.
+void apply_sampling_options(const ParsedArgs& p, AnalysisConfig& cfg) {
+  if (p.has("sample-fps") && p.has("every-n"))
+    usage("--sample-fps and --every-n are mutually exclusive");
+  if (p.has("sample-fps")) {
+    cfg.sample_fps = parse_number(p.str("sample-fps"), "sample-fps");
+    if (!(cfg.sample_fps > 0.0 && cfg.sample_fps <= 1000.0))
+      usage("option '--sample-fps' must be in (0, 1000]");
+    cfg.every_n = 0;
+  }
+  if (p.has("every-n")) cfg.every_n = static_cast<int>(int_option(p, "every-n", 1, 1, 1000000));
+  cfg.analysis_long_side =
+      static_cast<int>(int_option(p, "analysis-long-side", cfg.analysis_long_side, 16, 4096));
+  cfg.max_frames = int_option(p, "max-frames", cfg.max_frames, 1, 1000000000000LL);
+}
+
+void require_input_file_argument(const std::string& path, const char* what) {
+  if (path.empty()) usage(std::string(what) + " must not be empty");
+}
+
+std::string seconds_text(double s) {
+  char buf[48];
+  std::snprintf(buf, sizeof(buf), "%.3f", s);
+  return buf;
+}
+
+void print_analysis_summary(const std::string& input, const AnalysisResult& r, const Model& model,
+                            const AnalysisConfig& cfg, const ReportWriteInfo& w,
+                            const std::string& output) {
+  std::printf("MediaSentry analysis: %s\n", input.c_str());
+  print_media_info(r.media);
+  std::printf("  decoded frames : %lld\n", static_cast<long long>(r.decoded_frames));
+  if (cfg.every_n > 0)
+    std::printf("  sampled frames : %lld (every %d frame(s))\n",
+                static_cast<long long>(r.sampled_frames), cfg.every_n);
+  else
+    std::printf("  sampled frames : %lld (%.3g fps by timestamp)\n",
+                static_cast<long long>(r.sampled_frames), cfg.sample_fps);
+  std::printf("Frame classes (model %s, trained on synthetic data):\n",
+              model.model_version().c_str());
+  const double total = r.sampled_frames > 0 ? static_cast<double>(r.sampled_frames) : 1.0;
+  for (std::size_t c = 0; c < model.classes().size(); ++c) {
+    std::printf("  %-13s %7lld  %6.2f%%\n", model.classes()[c].c_str(),
+                static_cast<long long>(r.class_counts[c]),
+                100.0 * static_cast<double>(r.class_counts[c]) / total);
+  }
+  std::printf("  heuristic black frames: %lld\n", static_cast<long long>(r.heuristic_black_frames));
+  std::printf("Defect segments: %zu\n", r.segments.size());
+  for (const Segment& s : r.segments)
+    std::printf("  %-13s %9s - %9s s  (%.3f s, %d frames, mean p=%.3f)\n", s.label.c_str(),
+                seconds_text(s.start_seconds).c_str(), seconds_text(s.end_seconds).c_str(),
+                s.duration_seconds, s.frame_count, s.mean_score);
+  std::printf("Black segments (heuristic): %zu\n", r.black_segments.size());
+  for (const Segment& s : r.black_segments)
+    std::printf("  %-13s %9s - %9s s  (%.3f s, %d frames)\n", "black",
+                seconds_text(s.start_seconds).c_str(), seconds_text(s.end_seconds).c_str(),
+                s.duration_seconds, s.frame_count);
+  std::printf("Freeze intervals: %zu\n", r.temporal.freezes.size());
+  for (const FreezeInterval& f : r.temporal.freezes)
+    std::printf("  %-13s %9s - %9s s  (%.3f s, %d frames, confidence %.2f%s)\n", "freeze",
+                seconds_text(f.start_seconds).c_str(), seconds_text(f.end_seconds).c_str(),
+                f.duration_seconds, f.frame_count, f.confidence,
+                f.overlaps_black ? ", overlaps black" : "");
+  std::printf("Warnings: %zu\n", r.warnings.size());
+  for (const std::string& warning : r.warnings) std::printf("  %s\n", warning.c_str());
+  const double wall = r.wall_seconds + w.total_seconds;
+  std::printf("Elapsed %.3f s with %d thread(s): %.1f frames/s decoded, %.1f frames/s analyzed, "
+              "%.2fx media duration\n",
+              wall, r.threads, static_cast<double>(r.decoded_frames) / wall,
+              static_cast<double>(r.sampled_frames) / wall, r.analyzed_duration_seconds / wall);
+  std::printf("Report: %s\n", output.c_str());
+}
+
+int cmd_analyze(const std::vector<std::string>& args) {
+  const ParsedArgs p = parse_args(
+      args, {{"model", true},          {"output", true},             {"sample-fps", true},
+             {"every-n", true},        {"threads", true},            {"decoder-threads", true},
+             {"analysis-long-side", true}, {"freeze-threshold", true},
+             {"min-freeze-seconds", true}, {"min-freeze-frames", true}, {"config", true},
+             {"no-frames", false},     {"include-path", false},      {"max-frames", true},
+             {"quiet", false},         {"tuning", true, true}});
+  if (p.help) {
+    print_help_for("analyze", stdout);
+    return kExitSuccess;
+  }
+  expect_positionals(p, 1, "<video> argument");
+  const std::string video = p.positionals[0];
+  require_input_file_argument(video, "<video>");
+  const std::string model_path = require_option(p, "model");
+  const std::string output = require_option(p, "output");
+
+  AnalysisConfig cfg;  // built-in defaults
+  if (p.has("config")) load_config_file(string_option(p, "config"), cfg);
+  apply_sampling_options(p, cfg);
+  cfg.threads = static_cast<int>(int_option(p, "threads", cfg.threads, 1, 64));
+  cfg.decoder_threads =
+      static_cast<int>(int_option(p, "decoder-threads", cfg.decoder_threads, 1, 64));
+  if (p.has("freeze-threshold"))
+    cfg.freeze_threshold = parse_number(p.str("freeze-threshold"), "freeze-threshold");
+  if (p.has("min-freeze-seconds"))
+    cfg.min_freeze_seconds = parse_number(p.str("min-freeze-seconds"), "min-freeze-seconds");
+  cfg.min_freeze_frames =
+      static_cast<int>(int_option(p, "min-freeze-frames", cfg.min_freeze_frames, 2, 100000));
+  if (p.flag("no-frames")) cfg.include_frames = false;
+  if (p.flag("include-path")) cfg.include_path = true;
+  cfg.validate();
+  PipelineTuning tuning;
+  if (p.has("tuning"))
+    for (const std::string& t : p.values.at("tuning")) tuning.apply(t);
+
+  const Model model = Model::load(model_path);
+  check_output_path(output);
+  install_sigint_handler();
+  const AnalysisResult result = analyze_video(video, cfg, model, tuning, &g_interrupted);
+  if (g_interrupted.load())
+    throw Error(ErrorCategory::Interrupted, "interrupted; no report was written");
+  const ReportWriteInfo w = write_analysis_report(result, cfg, model, video, output);
+  if (!p.flag("quiet")) print_analysis_summary(video, result, model, cfg, w, output);
+  return kExitSuccess;
+}
+
+std::vector<int> parse_thread_list(const std::string& text) {
+  std::vector<int> out;
+  std::size_t start = 0;
+  while (start <= text.size()) {
+    const std::size_t comma = text.find(',', start);
+    const std::string item =
+        text.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
+    const long long v = parse_integer(item, "threads");
+    if (v < 1 || v > 64) usage("option '--threads' entries must be in [1, 64], got '" + item + "'");
+    if (std::find(out.begin(), out.end(), static_cast<int>(v)) == out.end())
+      out.push_back(static_cast<int>(v));
+    if (comma == std::string::npos) break;
+    start = comma + 1;
+  }
+  return out;
+}
+
+BenchOptions bench_options_from(const ParsedArgs& p) {
+  BenchOptions o;
+  o.video = p.positionals[0];
+  require_input_file_argument(o.video, "<video>");
+  o.model = require_option(p, "model");
+  apply_sampling_options(p, o.config);
+  o.repeat = static_cast<int>(int_option(p, "repeat", 5, 1, 1000));
+  o.warmup = static_cast<int>(int_option(p, "warmup", 1, 0, 100));
+  o.label = p.has("label") ? p.str("label") : "";
+  if (p.has("tuning")) {
+    for (const std::string& t : p.values.at("tuning")) {
+      o.tuning.apply(t);
+      o.tuning_args.push_back(t);
+    }
+  }
+  return o;
+}
+
+const std::vector<OptionSpec> kBenchSpecs = {
+    {"model", true},   {"output", true},     {"threads", true},
+    {"repeat", true},  {"warmup", true},     {"sample-fps", true},
+    {"every-n", true}, {"analysis-long-side", true}, {"max-frames", true},
+    {"label", true},   {"tuning", true, true}};
+
+int cmd_bench(const std::vector<std::string>& args, const std::string& argv0) {
+  const ParsedArgs p = parse_args(args, kBenchSpecs);
+  if (p.help) {
+    print_help_for("bench", stdout);
+    return kExitSuccess;
+  }
+  expect_positionals(p, 1, "<video> argument");
+  BenchOptions o = bench_options_from(p);
+  const std::string output = require_option(p, "output");
+  if (p.has("threads")) {
+    o.threads = parse_thread_list(p.str("threads"));
+  } else {
+    AnalysisConfig probe;
+    o.threads = {1, 2, 4};
+    const int hc = probe.effective_threads();
+    if (std::find(o.threads.begin(), o.threads.end(), hc) == o.threads.end())
+      o.threads.push_back(hc);
+  }
+  o.command_line = "mediasentry bench";
+  for (const std::string& a : args) o.command_line += " " + a;
+  check_output_path(output);
+  install_sigint_handler();
+  const nlohmann::ordered_json j = run_bench(o, self_executable_path(argv0), &g_interrupted);
+  write_json_atomic(j, output);
+
+  std::printf("%-8s %12s %12s %12s %10s %12s %10s\n", "threads", "decode fps", "process fps",
+              "sampled fps", "realtime", "wall s", "RSS MiB");
+  for (const auto& c : j["configurations"]) {
+    const double rss = c["peak_rss_bytes"].is_null()
+                           ? 0.0
+                           : c["peak_rss_bytes"].get<double>() / (1024.0 * 1024.0);
+    std::printf("%-8d %12.1f %12.1f %12.1f %9.2fx %12.3f %10.1f\n", c["threads"].get<int>(),
+                c["decode_only_fps"]["median"].get<double>(),
+                c["processing_fps"]["median"].get<double>(),
+                c["sampled_fps"]["median"].get<double>(),
+                c["realtime_factor"]["median"].get<double>(),
+                c["wall_seconds"]["median"].get<double>(), rss);
+  }
+  std::printf("(medians of %d runs after %d warm-up; details in %s)\n", o.repeat, o.warmup,
+              output.c_str());
+  return kExitSuccess;
+}
+
+// Internal: one benchmark configuration in this process; prints its JSON to stdout.
+int cmd_bench_run(const std::vector<std::string>& args) {
+  const ParsedArgs p = parse_args(args, kBenchSpecs);
+  expect_positionals(p, 1, "<video> argument");
+  const BenchOptions o = bench_options_from(p);
+  const int threads = static_cast<int>(int_option(p, "threads", 1, 1, 64));
+  install_sigint_handler();
+  const nlohmann::ordered_json j = run_bench_configuration(o, threads, &g_interrupted);
+  assert_all_finite(j);
+  std::cout << j.dump() << std::endl;
+  return kExitSuccess;
+}
+
+int run(const std::vector<std::string>& argv, std::string& command, const std::string& argv0) {
   if (argv.empty()) {
     std::fputs(kGlobalHelp, stderr);
     return kExitUsage;
@@ -397,6 +690,9 @@ int run(const std::vector<std::string>& argv, std::string& command) {
   if (command == "inspect") return cmd_inspect(rest);
   if (command == "synth") return cmd_synth(rest);
   if (command == "extract-features") return cmd_extract_features(rest);
+  if (command == "analyze") return cmd_analyze(rest);
+  if (command == "bench") return cmd_bench(rest, argv0);
+  if (command == "bench-run") return cmd_bench_run(rest);
   const std::string unknown = command;
   command.clear();
   usage("unknown command '" + unknown + "'");
@@ -409,7 +705,7 @@ int main(int argc, char** argv) {
   for (int i = 1; i < argc; ++i) args.emplace_back(argv[i]);
   std::string command;
   try {
-    return run(args, command);
+    return run(args, command, argc > 0 ? argv[0] : "mediasentry");
   } catch (const Error& e) {
     std::fprintf(stderr, "mediasentry: %s error: %s\n", category_name(e.category()), e.what());
     if (e.category() == ErrorCategory::Usage) {

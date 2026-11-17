@@ -55,11 +55,11 @@ set(MEDIASENTRY_SOURCES
   src/synth/synth.cpp
   src/analysis/feature_extractor.cpp
   src/analysis/feature_table.cpp
-#PENDING   src/analysis/temporal_detector.cpp
-#PENDING   src/analysis/segmenter.cpp
+  src/analysis/temporal_detector.cpp
+  src/analysis/segmenter.cpp
   src/ml/model.cpp
-#PENDING   src/pipeline/pipeline.cpp
-#PENDING   src/pipeline/bench.cpp
+  src/pipeline/pipeline.cpp
+  src/pipeline/bench.cpp
   src/report/report.cpp
   src/util/memory_usage.cpp
   src/util/system_info.cpp
@@ -93,18 +93,22 @@ if(MEDIASENTRY_BUILD_TESTS)
     tests/cpp/test_model.cpp
     tests/cpp/test_media.cpp
     tests/cpp/test_synth.cpp
-#PENDING     tests/cpp/test_temporal.cpp
-#PENDING     tests/cpp/test_pipeline.cpp
-#PENDING     tests/cpp/test_report.cpp
-#PENDING     tests/cpp/test_robustness.cpp
+    tests/cpp/test_temporal.cpp
+    tests/cpp/test_pipeline.cpp
+    tests/cpp/test_report.cpp
+    tests/cpp/test_robustness.cpp
   )
   target_link_libraries(mediasentry_tests PRIVATE mediasentry GTest::gtest GTest::gtest_main)
   target_compile_definitions(mediasentry_tests PRIVATE
     MEDIASENTRY_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
     MEDIASENTRY_TEST_MEDIA_DIR="${CMAKE_CURRENT_BINARY_DIR}/test_media")
   mediasentry_target_options(mediasentry_tests)
+  if(MEDIASENTRY_SANITIZE)
+    # Enables the sanitizer default-option hooks in tests/cpp/test_support.cpp.
+    target_compile_definitions(mediasentry_tests PRIVATE MEDIASENTRY_SANITIZE=1)
+  endif()
   gtest_discover_tests(mediasentry_tests
     DISCOVERY_TIMEOUT 120
     PROPERTIES TIMEOUT 300
-               ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1:abort_on_error=0;UBSAN_OPTIONS=print_stacktrace=1")
+               ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1:abort_on_error=0")
 endif()

@@ -1,0 +1,936 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mediasentry.report/1",
+  "title": "MediaSentry analysis report",
+  "description": "Everything outside `performance` is identical for any thread count. Numbers are always finite.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "tool",
+    "model",
+    "features",
+    "config",
+    "input",
+    "media",
+    "frames",
+    "summary",
+    "segments",
+    "black_segments",
+    "freeze_intervals",
+    "temporal",
+    "performance",
+    "warnings",
+    "limitations"
+  ],
+  "properties": {
+    "schema": {
+      "const": "mediasentry.report/1"
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "git_commit"
+      ],
+      "properties": {
+        "name": {
+          "const": "mediasentry"
+        },
+        "version": {
+          "type": "string"
+        },
+        "git_commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "model_version",
+        "feature_schema",
+        "classes",
+        "synthetic_training_data"
+      ],
+      "properties": {
+        "schema": {
+          "const": "mediasentry.model/1"
+        },
+        "model_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "feature_schema": {
+          "const": "features/v1"
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "usable",
+              "blurry",
+              "underexposed",
+              "overexposed",
+              "black_frame"
+            ]
+          },
+          "minItems": 5,
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "synthetic_training_data": {
+          "const": true
+        }
+      }
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "names"
+      ],
+      "properties": {
+        "schema": {
+          "const": "features/v1"
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 10,
+          "maxItems": 10
+        }
+      }
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sampling_mode",
+        "analysis_long_side",
+        "max_frames",
+        "freeze_threshold",
+        "min_freeze_seconds",
+        "min_freeze_frames",
+        "static_scene_threshold",
+        "black_fraction_threshold",
+        "segment_min_seconds",
+        "segment_gap_seconds",
+        "include_frames",
+        "include_path"
+      ],
+      "properties": {
+        "sampling_mode": {
+          "enum": [
+            "timestamp",
+            "every_n"
+          ]
+        },
+        "sample_fps": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "every_n": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "analysis_long_side": {
+          "type": "integer",
+          "minimum": 16
+        },
+        "max_frames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "freeze_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "min_freeze_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "min_freeze_frames": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "static_scene_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "black_fraction_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "segment_min_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "segment_gap_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "include_frames": {
+          "type": "boolean"
+        },
+        "include_path": {
+          "type": "boolean"
+        }
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file_name",
+        "size_bytes"
+      ],
+      "properties": {
+        "file_name": {
+          "type": "string"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "path": {
+          "type": "string"
+        }
+      }
+    },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "container_format",
+        "codec",
+        "codec_long_name",
+        "profile",
+        "pixel_format",
+        "bit_depth",
+        "color_range",
+        "color_space",
+        "width",
+        "height",
+        "rotation_degrees",
+        "display_width",
+        "display_height",
+        "time_base",
+        "avg_frame_rate",
+        "real_frame_rate",
+        "duration_seconds",
+        "start_time_seconds",
+        "bit_rate",
+        "header_frame_count",
+        "stream_index",
+        "stream_count"
+      ],
+      "properties": {
+        "container_format": {
+          "type": "string"
+        },
+        "codec": {
+          "type": "string"
+        },
+        "codec_long_name": {
+          "type": "string"
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pixel_format": {
+          "type": "string"
+        },
+        "bit_depth": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "color_range": {
+          "type": "string"
+        },
+        "color_space": {
+          "type": "string"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rotation_degrees": {
+          "enum": [
+            0,
+            90,
+            180,
+            270
+          ]
+        },
+        "display_width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "display_height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "time_base": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "num",
+            "den"
+          ],
+          "properties": {
+            "num": {
+              "type": "integer"
+            },
+            "den": {
+              "type": "integer"
+            }
+          }
+        },
+        "avg_frame_rate": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "num",
+                "den",
+                "value"
+              ],
+              "properties": {
+                "num": {
+                  "type": "integer"
+                },
+                "den": {
+                  "type": "integer"
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "real_frame_rate": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "num",
+                "den",
+                "value"
+              ],
+              "properties": {
+                "num": {
+                  "type": "integer"
+                },
+                "den": {
+                  "type": "integer"
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duration_seconds": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "start_time_seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bit_rate": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "header_frame_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stream_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stream_count": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "frames": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decoded",
+        "sampled",
+        "first_timestamp_seconds",
+        "last_timestamp_seconds",
+        "analyzed_duration_seconds",
+        "stopped_at_max_frames"
+      ],
+      "properties": {
+        "decoded": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sampled": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "first_timestamp_seconds": {
+          "type": "number"
+        },
+        "last_timestamp_seconds": {
+          "type": "number"
+        },
+        "analyzed_duration_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stopped_at_max_frames": {
+          "type": "boolean"
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "classes",
+        "defect_frames",
+        "defect_percent",
+        "heuristic_black_frames"
+      ],
+      "properties": {
+        "classes": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "count",
+              "percent"
+            ],
+            "properties": {
+              "label": {
+                "enum": [
+                  "usable",
+                  "blurry",
+                  "underexposed",
+                  "overexposed",
+                  "black_frame"
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "percent": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          }
+        },
+        "defect_frames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "defect_percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "heuristic_black_frames": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "start_seconds",
+          "end_seconds",
+          "duration_seconds",
+          "start_frame_index",
+          "end_frame_index",
+          "frame_count",
+          "mean_probability"
+        ],
+        "properties": {
+          "label": {
+            "enum": [
+              "blurry",
+              "underexposed",
+              "overexposed",
+              "black_frame"
+            ]
+          },
+          "start_seconds": {
+            "type": "number"
+          },
+          "end_seconds": {
+            "type": "number"
+          },
+          "duration_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "start_frame_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_frame_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "frame_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mean_probability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "black_segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "start_seconds",
+          "end_seconds",
+          "duration_seconds",
+          "start_frame_index",
+          "end_frame_index",
+          "frame_count",
+          "mean_black_fraction"
+        ],
+        "properties": {
+          "label": {
+            "const": "black"
+          },
+          "start_seconds": {
+            "type": "number"
+          },
+          "end_seconds": {
+            "type": "number"
+          },
+          "duration_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "start_frame_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_frame_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "frame_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mean_black_fraction": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "freeze_intervals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "start_seconds",
+          "end_seconds",
+          "duration_seconds",
+          "start_frame_index",
+          "end_frame_index",
+          "frame_count",
+          "mean_difference",
+          "max_difference",
+          "confidence",
+          "overlaps_black"
+        ],
+        "properties": {
+          "start_seconds": {
+            "type": "number"
+          },
+          "end_seconds": {
+            "type": "number"
+          },
+          "duration_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "start_frame_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_frame_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "frame_count": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "mean_difference": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "max_difference": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.99
+          },
+          "overlaps_black": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "temporal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "signature",
+        "compared_pairs",
+        "median_difference",
+        "pairs_outside_freezes",
+        "median_difference_outside_freezes",
+        "static_scene_risk",
+        "suppressed_black_runs"
+      ],
+      "properties": {
+        "signature": {
+          "type": "string"
+        },
+        "compared_pairs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "median_difference": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "pairs_outside_freezes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "median_difference_outside_freezes": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "static_scene_risk": {
+          "type": "boolean"
+        },
+        "suppressed_black_runs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "frame_records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "frame_index",
+          "timestamp_seconds",
+          "timestamp_estimated",
+          "label",
+          "probabilities",
+          "features",
+          "black",
+          "signature_diff"
+        ],
+        "properties": {
+          "frame_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "timestamp_seconds": {
+            "type": "number"
+          },
+          "timestamp_estimated": {
+            "type": "boolean"
+          },
+          "label": {
+            "enum": [
+              "usable",
+              "blurry",
+              "underexposed",
+              "overexposed",
+              "black_frame"
+            ]
+          },
+          "probabilities": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minItems": 5,
+            "maxItems": 5
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minItems": 10,
+            "maxItems": 10
+          },
+          "black": {
+            "type": "boolean"
+          },
+          "signature_diff": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "performance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "threads",
+        "decoder_threads",
+        "opencv_threads",
+        "queue_capacity",
+        "queue_high_water",
+        "frame_pool_size",
+        "frame_pool_high_water",
+        "frame_buffer_bytes",
+        "frame_memory_bound_bytes",
+        "stage_seconds",
+        "wall_seconds",
+        "processing_fps",
+        "sampled_fps",
+        "realtime_factor",
+        "peak_rss_bytes"
+      ],
+      "properties": {
+        "threads": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "decoder_threads": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "opencv_threads": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "queue_capacity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "queue_high_water": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "frame_pool_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "frame_pool_high_water": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "frame_buffer_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "frame_memory_bound_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stage_seconds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "decode",
+            "convert_scale",
+            "features",
+            "inference",
+            "temporal",
+            "report_write"
+          ],
+          "properties": {
+            "decode": {
+              "type": "number",
+              "minimum": 0
+            },
+            "convert_scale": {
+              "type": "number",
+              "minimum": 0
+            },
+            "features": {
+              "type": "number",
+              "minimum": 0
+            },
+            "inference": {
+              "type": "number",
+              "minimum": 0
+            },
+            "temporal": {
+              "type": "number",
+              "minimum": 0
+            },
+            "report_write": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "wall_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "processing_fps": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sampled_fps": {
+          "type": "number",
+          "minimum": 0
+        },
+        "realtime_factor": {
+          "type": "number",
+          "minimum": 0
+        },
+        "peak_rss_bytes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    }
+  }
+}

@@ -17,13 +17,13 @@ struct AnalysisConfig {
   std::int64_t max_frames = 0;    // stop after this many decoded frames (0 = no limit)
 
   // --- Temporal analysis ----------------------------------------------------
-  double freeze_threshold = 0.0015;        // signature difference below this = "unchanged"
+  double freeze_threshold = 0.003;         // signature difference below this = "unchanged"
   double min_freeze_seconds = 1.0;
   int min_freeze_frames = 3;
-  double static_scene_threshold = 0.004;   // median signature difference below this = warning
+  double static_scene_threshold = 0.006;   // median signature difference below this = warning
   double black_fraction_threshold = 0.98;  // heuristic black flag: black_fraction >= this
   double segment_min_seconds = 0.4;        // defect segments shorter than this are dropped
-  double segment_gap_seconds = 0.25;       // gaps up to this long are bridged (hysteresis)
+  double segment_gap_seconds = 0.5;        // member frames up to this far apart are joined
 
   // --- Execution (never changes results; reported under "performance") ---------
   int threads = 0;          // worker threads; 0 = hardware concurrency capped at 8
