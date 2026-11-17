@@ -57,7 +57,7 @@ set(MEDIASENTRY_SOURCES
   src/analysis/feature_table.cpp
 #PENDING   src/analysis/temporal_detector.cpp
 #PENDING   src/analysis/segmenter.cpp
-#PENDING   src/ml/model.cpp
+  src/ml/model.cpp
 #PENDING   src/pipeline/pipeline.cpp
 #PENDING   src/pipeline/bench.cpp
   src/report/report.cpp
@@ -90,7 +90,7 @@ if(MEDIASENTRY_BUILD_TESTS)
     tests/cpp/test_core.cpp
     tests/cpp/test_features.cpp
     tests/cpp/test_feature_table.cpp
-#PENDING     tests/cpp/test_model.cpp
+    tests/cpp/test_model.cpp
     tests/cpp/test_media.cpp
     tests/cpp/test_synth.cpp
 #PENDING     tests/cpp/test_temporal.cpp
