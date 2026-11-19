@@ -1,0 +1,139 @@
+{
+  "schema": "mediasentry.bench/1",
+  "tool": {
+    "name": "mediasentry",
+    "version": "1.0.0",
+    "git_commit": "6c4a60b899de"
+  },
+  "label": "opt_sampled_only_off",
+  "command": "mediasentry bench bench/media/bench_720p.mp4 --model models/model.json --output bench/results/opt_sampled_only_off.json --repeat 5 --warmup 1 --label opt_sampled_only_off --threads 1 --sample-fps 5 --tuning convert_sampled_only=0",
+  "system": {
+    "os": "Ubuntu 24.04.5 LTS",
+    "kernel": "Linux 6.18.44-fc-v553",
+    "machine": "x86_64",
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "logical_cores": 2,
+    "ram_bytes": 8413855744,
+    "compiler": "GNU 13.3.0",
+    "build_type": "Release",
+    "ffmpeg": "libavformat 60.16.100, libavcodec 60.31.102, libavutil 58.29.100, libswscale 7.5.100",
+    "opencv": "4.6.0"
+  },
+  "input": {
+    "file_name": "bench_720p.mp4",
+    "size_bytes": 25874619,
+    "media": {
+      "container_format": "mov,mp4,m4a,3gp,3g2,mj2",
+      "codec": "h264",
+      "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+      "profile": "High",
+      "pixel_format": "yuv420p",
+      "bit_depth": 8,
+      "color_range": "tv",
+      "color_space": "bt709",
+      "width": 1280,
+      "height": 720,
+      "rotation_degrees": 0,
+      "display_width": 1280,
+      "display_height": 720,
+      "time_base": {
+        "num": 1,
+        "den": 15360
+      },
+      "avg_frame_rate": {
+        "num": 30,
+        "den": 1,
+        "value": 30.0
+      },
+      "real_frame_rate": {
+        "num": 30,
+        "den": 1,
+        "value": 30.0
+      },
+      "duration_seconds": 60.0,
+      "start_time_seconds": 0.0,
+      "bit_rate": 3447165,
+      "header_frame_count": 1800,
+      "stream_index": 0,
+      "stream_count": 1
+    }
+  },
+  "model_version": "lr-91c74dd31ad6-s20261117",
+  "config": {
+    "sampling_mode": "timestamp",
+    "sample_fps": 5.0,
+    "analysis_long_side": 640,
+    "max_frames": 0,
+    "freeze_threshold": 0.003,
+    "min_freeze_seconds": 1.0,
+    "min_freeze_frames": 3,
+    "static_scene_threshold": 0.006,
+    "black_fraction_threshold": 0.98,
+    "segment_min_seconds": 0.4,
+    "segment_gap_seconds": 0.5,
+    "include_frames": true,
+    "include_path": false
+  },
+  "tuning": {
+    "fused_convert": true,
+    "convert_sampled_only": false,
+    "use_frame_pool": true,
+    "limit_opencv_threads": true
+  },
+  "repeat": 5,
+  "warmup": 1,
+  "method": "Each configuration runs in its own process: warmup + repeat full analyses (open, decode, sample, convert, features, inference, temporal, report build and write), then warmup + repeat decode-only passes. processing_fps = decoded frames / end-to-end wall time; sampled_fps = analyzed frames / wall time; realtime_factor = media duration / wall time; stage_seconds_median are thread-time sums (they can exceed wall time with several threads); peak_rss_bytes is the child's getrusage peak after the analysis runs.",
+  "configurations": [
+    {
+      "threads": 1,
+      "decoder_threads": 1,
+      "opencv_threads": 2,
+      "decoded_frames": 1800,
+      "sampled_frames": 300,
+      "analyzed_duration_seconds": 60.0,
+      "wall_seconds": {
+        "median": 5.78391028,
+        "min": 5.734758631,
+        "max": 6.2576203679999995
+      },
+      "processing_fps": {
+        "median": 311.20814688709174,
+        "min": 287.6492810597423,
+        "max": 313.8754594255913
+      },
+      "sampled_fps": {
+        "median": 51.86802448118196,
+        "min": 47.94154684329038,
+        "max": 52.31257657093188
+      },
+      "realtime_factor": {
+        "median": 10.373604896236392,
+        "min": 9.588309368658077,
+        "max": 10.462515314186376
+      },
+      "decode_only_fps": {
+        "median": 480.08595689413494,
+        "min": 465.7759816637079,
+        "max": 513.6129313861726
+      },
+      "stage_seconds_median": {
+        "decode": 3.732484238000002,
+        "convert_scale": 1.5179615080000002,
+        "features": 0.49905301599999957,
+        "inference": 0.0007645059999999996,
+        "temporal": 0.018482194999999993,
+        "report_write": 0.003165169
+      },
+      "frame_pool_size": 1,
+      "frame_buffer_bytes": 691200,
+      "peak_rss_bytes": 84893696,
+      "wall_seconds_runs": [
+        5.734758631,
+        6.2576203679999995,
+        6.055004444,
+        5.752454699,
+        5.78391028
+      ]
+    }
+  ]
+}

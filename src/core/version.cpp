@@ -11,6 +11,8 @@ extern "C" {
 #include <libswscale/swscale.h>
 }
 
+#include "git_commit.inc"  // generated at build time by cmake/git_commit.cmake
+
 #ifndef MEDIASENTRY_GIT_COMMIT
 #define MEDIASENTRY_GIT_COMMIT "unknown"
 #endif

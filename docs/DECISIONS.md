@@ -143,7 +143,7 @@ apt (now `scripts/setup_linux.sh`).
 - Alternatives: returning the buffer when the worker finishes (the reorder buffer would then
   need its own limit); a lock-free queue (not needed at a few hundred frames per second).
 - Consequence: a slow frame delays the release of later buffers; this is the intended
-  back-pressure. Per-frame records (about 0.3 kB each) are kept for the report, so that part
+  back-pressure. Per-frame records are kept for the report, so that part
   grows with the number of sampled frames.
 
 ## D12. Temporal defaults were tuned on tuning seeds only
@@ -190,3 +190,21 @@ apt (now `scripts/setup_linux.sh`).
 - Context: the pipeline (9), the analyzer/CLI/report (10) and their tests (11) were built and
   verified together; the codec round-trip evaluation (12) is a step of `scripts/train.sh` and
   was committed with training (`models/metrics.json`, section `codec_robustness`).
+
+## D16. Git commit recorded at build time
+
+- Context: the commit embedded in the binary was read when CMake configured, so rebuilding
+  after a new commit kept the old value. The benchmark files from 2026-11-17/19 say `6c4a60b`
+  although the measured C++ sources were those of `b058544`.
+- Decision: `cmake/git_commit.cmake` runs as a build step, writes `generated/git_commit.inc`
+  only when the value changes, and appends `-dirty` when tracked files differ from HEAD.
+- Consequence: reports and benchmark results name the exact code; the stale value in the
+  existing benchmark files is explained in `docs/PERFORMANCE.md` instead of being edited.
+
+## D17. Benchmark reruns are filtered, not partial
+
+- Context: the cloud session was stopped while `scripts/bench.sh` was running; the last two
+  optimization pairs had not finished.
+- Decision: `BENCH_ONLY="<prefixes>"` reruns selected runs and reuses the existing inputs. Both
+  halves of an interrupted before/after pair are rerun so that each pair is measured in one
+  session.

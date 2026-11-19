@@ -15,3 +15,4 @@ bench/media/
 *.tmp
 compile_commands.json
 .DS_Store
+bench/results/quick/

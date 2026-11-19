@@ -19,21 +19,17 @@ find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs)
 find_package(nlohmann_json REQUIRED)
 find_package(Threads REQUIRED)
 
-# ---- Git commit baked into the binary (configure time) ----------------------
-set(MEDIASENTRY_GIT_COMMIT "unknown")
+# ---- Git commit baked into the binary (refreshed on every build) ------------
 find_package(Git QUIET)
-if(GIT_FOUND)
-  execute_process(
-    COMMAND ${GIT_EXECUTABLE} rev-parse --short=12 HEAD
-    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    OUTPUT_VARIABLE _ms_git_commit
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-    ERROR_QUIET
-    RESULT_VARIABLE _ms_git_result)
-  if(_ms_git_result EQUAL 0 AND _ms_git_commit)
-    set(MEDIASENTRY_GIT_COMMIT "${_ms_git_commit}")
-  endif()
-endif()
+set(MEDIASENTRY_GENERATED_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated)
+add_custom_target(mediasentry_git_commit
+  COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}
+          -DOUT=${MEDIASENTRY_GENERATED_DIR}/git_commit.inc
+          "-DGIT_EXECUTABLE=${GIT_EXECUTABLE}"
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/git_commit.cmake
+  BYPRODUCTS ${MEDIASENTRY_GENERATED_DIR}/git_commit.inc
+  COMMENT "Recording git commit"
+  VERBATIM)
 
 function(mediasentry_target_options target)
   target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wshadow)
@@ -70,8 +66,11 @@ target_include_directories(mediasentry PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/includ
 target_include_directories(mediasentry SYSTEM PUBLIC ${OpenCV_INCLUDE_DIRS} ${FFMPEG_INCLUDE_DIRS})
 target_link_libraries(mediasentry PUBLIC
   PkgConfig::FFMPEG ${OpenCV_LIBS} nlohmann_json::nlohmann_json Threads::Threads)
+add_dependencies(mediasentry mediasentry_git_commit)
+target_include_directories(mediasentry PRIVATE ${MEDIASENTRY_GENERATED_DIR})
 set_source_files_properties(src/core/version.cpp PROPERTIES
-  COMPILE_DEFINITIONS "MEDIASENTRY_GIT_COMMIT=\"${MEDIASENTRY_GIT_COMMIT}\";MEDIASENTRY_BUILD_TYPE=\"${CMAKE_BUILD_TYPE}\"")
+  COMPILE_DEFINITIONS "MEDIASENTRY_BUILD_TYPE=\"${CMAKE_BUILD_TYPE}\""
+  OBJECT_DEPENDS ${MEDIASENTRY_GENERATED_DIR}/git_commit.inc)
 mediasentry_target_options(mediasentry)
 
 # ---- CLI --------------------------------------------------------------------
