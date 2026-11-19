@@ -127,7 +127,7 @@ TEST(ExtractFeatures, ScalesImagesToAnalysisResolution) {
 }
 
 TEST(ExtractFeatures, CodecRoundTripKeepsOrderAndStaysClose) {
-  if (!VideoEncoder::available("libx264") && !VideoEncoder::available("mpeg4"))
+  if (!mstest::encoder_available("libx264") && !mstest::encoder_available("mpeg4"))
     GTEST_SKIP() << "no round-trip encoder available";
   ExtractOptions plain;
   plain.manifest = make_manifest("rt");

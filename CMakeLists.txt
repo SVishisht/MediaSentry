@@ -108,6 +108,8 @@ if(MEDIASENTRY_BUILD_TESTS)
   endif()
   gtest_discover_tests(mediasentry_tests
     DISCOVERY_TIMEOUT 120
+    # A GoogleTest skip (GTEST_SKIP) is reported by CTest as "Skipped", not "Passed".
     PROPERTIES TIMEOUT 300
+               SKIP_REGULAR_EXPRESSION "\\[  SKIPPED \\]"
                ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1:abort_on_error=0")
 endif()

@@ -1,5 +1,6 @@
 #include "test_support.hpp"
 
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -7,6 +8,7 @@
 
 #include <unistd.h>
 
+#include "mediasentry/io/video_encoder.hpp"
 #include "mediasentry/synth/synth.hpp"
 
 namespace mstest {
@@ -85,6 +87,18 @@ std::string temp_path(const std::string& name) {
   const std::string dir = media_dir() + "/tmp";
   fs::create_directories(dir);
   return dir + "/" + std::to_string(getpid()) + "_" + name;
+}
+
+}  // namespace mstest
+
+namespace mstest {
+
+bool encoder_available(const std::string& name) {
+  if (const char* hidden = std::getenv("MEDIASENTRY_TEST_HIDE_ENCODERS")) {
+    const std::string list = std::string(",") + hidden + ",";
+    if (list.find("," + name + ",") != std::string::npos) return false;
+  }
+  return mediasentry::VideoEncoder::available(name);
 }
 
 }  // namespace mstest

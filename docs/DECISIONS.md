@@ -51,7 +51,7 @@ apt (now `scripts/setup_linux.sh`).
 - Decision: `git config user.name/user.email` set without `--global`.
 - Consequence: history shows a single author.
 
-## D4. Git commit is baked in at configure time
+## D4. Git commit is baked in at configure time (superseded by D16)
 
 - Context: the report must contain the git commit "if available".
 - Decision: CMake runs `git rev-parse --short=12 HEAD` at configure time and passes it to
@@ -208,3 +208,12 @@ apt (now `scripts/setup_linux.sh`).
 - Decision: `BENCH_ONLY="<prefixes>"` reruns selected runs and reuses the existing inputs. Both
   halves of an interrupted before/after pair are rerun so that each pair is measured in one
   session.
+
+## D18. Skipped tests are visible as skipped
+
+- Context: the test plan requires tests for an unavailable encoder to be reported as SKIPPED,
+  never PASSED. CTest counts a GoogleTest `GTEST_SKIP()` as passed unless told otherwise.
+- Decision: `SKIP_REGULAR_EXPRESSION "\[  SKIPPED \]"` on every discovered test. A test-only
+  environment variable, `MEDIASENTRY_TEST_HIDE_ENCODERS=libx265,libvpx-vp9`, makes listed
+  encoders count as unavailable so the skip path can be demonstrated on a machine that has them
+  all (`ctest -R MediaMatrix` then lists the HEVC and VP9 cases as Skipped).

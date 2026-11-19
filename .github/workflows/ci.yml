@@ -1,0 +1,40 @@
+# The Ubuntu job mirrors the commands that were run there
+# (scripts/setup_linux.sh, scripts/build.sh, scripts/test.sh). The macOS job mirrors
+# scripts/setup_macos.sh and is not verified on macOS.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ubuntu:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: PYTHON=python scripts/setup_linux.sh
+      - name: Build (release)
+        run: scripts/build.sh release
+      - name: Tests (release, C++ and Python)
+        run: scripts/test.sh
+      - name: Tests under AddressSanitizer + UBSan
+        run: scripts/test.sh --asan --no-python
+
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: PYTHON=python scripts/setup_macos.sh
+      - name: Build (release)
+        run: scripts/build.sh release
+      - name: Tests (release, C++ and Python)
+        run: scripts/test.sh

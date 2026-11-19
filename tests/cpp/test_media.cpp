@@ -139,7 +139,7 @@ TEST(DecoderErrors, AudioOnlyFile) {
 }
 
 TEST(DecoderErrors, UnsupportedCodec) {
-  if (!VideoEncoder::available("mjpeg")) GTEST_SKIP() << "mjpeg encoder not available";
+  if (!mstest::encoder_available("mjpeg")) GTEST_SKIP() << "mjpeg encoder not available";
   // An AVI whose FourCC is rewritten to a codec no decoder knows.
   mstest::ClipSpec spec;
   spec.codec = "mjpeg";
@@ -163,7 +163,7 @@ TEST(DecoderErrors, UnsupportedCodec) {
 
 TEST_P(MediaMatrix, DecodesWithCorrectMetadataTimestampsAndContent) {
   const MatrixEntry& e = GetParam();
-  if (!VideoEncoder::available(e.encoder))
+  if (!mstest::encoder_available(e.encoder))
     GTEST_SKIP() << "encoder '" << e.encoder << "' is not available in this FFmpeg build";
   mstest::ClipSpec spec;
   spec.codec = e.encoder;

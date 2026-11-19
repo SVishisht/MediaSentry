@@ -38,4 +38,9 @@ void write_file(const std::string& path, const std::vector<unsigned char>& data)
 // A path under media_dir()/tmp that is unique to this process.
 std::string temp_path(const std::string& name);
 
+// VideoEncoder::available(), except that encoders listed in the comma-separated environment
+// variable MEDIASENTRY_TEST_HIDE_ENCODERS count as unavailable. This lets the skip path of the
+// media tests be exercised on a machine that has every encoder.
+bool encoder_available(const std::string& name);
+
 }  // namespace mstest

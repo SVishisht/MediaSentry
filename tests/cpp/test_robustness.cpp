@@ -49,7 +49,7 @@ void analyze_corrupted(const std::vector<unsigned char>& data, const std::string
 }
 
 void run_corpus(const std::string& codec, const std::string& extension) {
-  if (!VideoEncoder::available(codec)) GTEST_SKIP() << "encoder '" << codec << "' is not available";
+  if (!mstest::encoder_available(codec)) GTEST_SKIP() << "encoder '" << codec << "' is not available";
   mstest::ClipSpec spec;
   spec.scenario = "moving";
   spec.duration = 3.0;
