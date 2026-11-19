@@ -1,11 +1,14 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <algorithm>
 #include <cstdint>
+#include <vector>
 
 #include <opencv2/imgproc.hpp>
 
 #include "mediasentry/analysis/feature_extractor.hpp"
+#include "mediasentry/analysis/temporal_detector.hpp"
 #include "mediasentry/core/error.hpp"
 #include "mediasentry/core/version.hpp"
 #include "mediasentry/synth/synth.hpp"
@@ -249,7 +252,7 @@ TEST(FeatureRobustness, RandomImagesAreFiniteAndInRange) {
   FeatureExtractor fx;
   for (int i = 0; i < 20; ++i) {
     cv::Mat img(rng.uniform(3, 200), rng.uniform(3, 300), CV_8UC3);
-    rng.fill(img, cv::RNG::UNIFORM, 0, 256);
+    rng.fill(img, cv::RNG::UNIFORM, cv::Scalar::all(0), cv::Scalar::all(256));
     const FeatureVector f = fx.extract(img);
     for (double v : f) ASSERT_TRUE(std::isfinite(v));
     EXPECT_GE(f[kLaplacianVar], 0.0);
@@ -280,5 +283,45 @@ TEST(FeatureDeterminism, RepeatedAndIndependentExtractionAgree) {
   for (int i = 0; i < kFeatureCount; ++i) {
     EXPECT_EQ(first[static_cast<size_t>(i)], again[static_cast<size_t>(i)]);
     EXPECT_EQ(first[static_cast<size_t>(i)], other[static_cast<size_t>(i)]);
+  }
+}
+
+// The pipeline limits OpenCV to one thread only while several workers run, so --threads 1
+// and --threads N compute features with different OpenCV thread counts. Reports can only be
+// identical if features and signatures do not depend on OpenCV's thread count.
+TEST(FeatureDeterminism, IndependentOfOpenCvThreadCount) {
+  const int saved = cv::getNumThreads();
+  std::vector<cv::Mat> frames;
+  SceneRenderer renderer(640, 360, 77, true);
+  for (int i = 0; i < 6; ++i) {
+    cv::Mat f;
+    renderer.render(0.4 * i, f);
+    if (i == 1) apply_synth_defect("blurred", f);
+    if (i == 2) apply_synth_defect("dark", f);
+    if (i == 3) apply_synth_defect("overexposed", f);
+    frames.push_back(f);
+  }
+  auto run = [&](int opencv_threads, std::vector<FeatureVector>& feats,
+                 std::vector<Signature>& sigs) {
+    cv::setNumThreads(opencv_threads);
+    FeatureExtractor fx;
+    cv::Mat scratch;
+    for (const cv::Mat& f : frames) {
+      feats.push_back(fx.extract(f));
+      Signature s;
+      compute_signature(fx.gray(), s, scratch);
+      sigs.push_back(s);
+    }
+  };
+  std::vector<FeatureVector> f1, fn;
+  std::vector<Signature> s1, sn;
+  run(1, f1, s1);
+  run(std::max(4, saved), fn, sn);
+  cv::setNumThreads(saved);
+  for (std::size_t i = 0; i < frames.size(); ++i) {
+    for (int k = 0; k < kFeatureCount; ++k)
+      EXPECT_EQ(f1[i][static_cast<std::size_t>(k)], fn[i][static_cast<std::size_t>(k)])
+          << "frame " << i << " feature " << kFeatureNames[static_cast<std::size_t>(k)];
+    EXPECT_TRUE(s1[i] == sn[i]) << "frame " << i << ": signature differs";
   }
 }

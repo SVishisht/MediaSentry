@@ -81,7 +81,7 @@ cv::Mat make_background(int width, int height, std::uint64_t seed) {
   }
 
   cv::Mat noise(bh, bw, CV_16SC3);
-  rng.fill(noise, cv::RNG::NORMAL, 0.0, 9.0);
+  rng.fill(noise, cv::RNG::NORMAL, cv::Scalar::all(0.0), cv::Scalar::all(9.0));
   cv::Mat img16;
   img.convertTo(img16, CV_16SC3);
   img16 += noise;
@@ -171,7 +171,7 @@ SceneRenderer::SceneRenderer(int width, int height, std::uint64_t seed, bool mov
     cv::RNG noise_rng(seed * 0x9FB21C651E98DF25ULL + 3);
     for (int i = 0; i < 4; ++i) {
       cv::Mat n(height, width, CV_16SC3);
-      noise_rng.fill(n, cv::RNG::NORMAL, 0.0, 2.2);
+      noise_rng.fill(n, cv::RNG::NORMAL, cv::Scalar::all(0.0), cv::Scalar::all(2.2));
       noise_bank_.push_back(n);
     }
   }

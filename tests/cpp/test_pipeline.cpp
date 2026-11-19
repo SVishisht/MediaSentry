@@ -2,6 +2,8 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
+#include <string>
 #include <thread>
 
 #include <gtest/gtest.h>
@@ -53,6 +55,40 @@ mstest::ClipSpec spec(const std::string& scenario, double duration, std::uint64_
   s.duration = duration;
   s.seed = seed;
   return s;
+}
+
+// Path and both values of the first difference between two JSON documents ("" if equal), so a
+// determinism failure names the field instead of printing two whole reports.
+std::string first_difference(const nlohmann::ordered_json& a, const nlohmann::ordered_json& b,
+                             const std::string& path = "") {
+  if (a.type() != b.type()) return path + ": " + a.dump() + " vs " + b.dump();
+  if (a.is_object()) {
+    for (auto it = a.begin(); it != a.end(); ++it) {
+      if (!b.contains(it.key())) return path + "/" + it.key() + ": missing in second";
+      const std::string d = first_difference(it.value(), b[it.key()], path + "/" + it.key());
+      if (!d.empty()) return d;
+    }
+    if (a.size() != b.size()) return path + ": extra keys in second";
+    return "";
+  }
+  if (a.is_array()) {
+    if (a.size() != b.size())
+      return path + ": length " + std::to_string(a.size()) + " vs " + std::to_string(b.size());
+    for (std::size_t i = 0; i < a.size(); ++i) {
+      const std::string d = first_difference(a[i], b[i], path + "/" + std::to_string(i));
+      if (!d.empty()) return d;
+    }
+    return "";
+  }
+  if (a != b) {
+    char buf[96];
+    if (a.is_number_float() && b.is_number_float()) {
+      std::snprintf(buf, sizeof(buf), "%.17g vs %.17g", a.get<double>(), b.get<double>());
+      return path + ": " + buf;
+    }
+    return path + ": " + a.dump() + " vs " + b.dump();
+  }
+  return "";
 }
 
 }  // namespace
@@ -205,8 +241,8 @@ TEST(Pipeline, ReportsAreIdenticalForAnyThreadCount) {
       cfg.threads = threads;
       const AnalysisResult r = analyze_video(clip, cfg, model());
       EXPECT_EQ(r.threads, threads);
-      EXPECT_EQ(report_without_performance(r, cfg, clip).dump(), reference.dump())
-          << "threads=" << threads;
+      const nlohmann::ordered_json report = report_without_performance(r, cfg, clip);
+      EXPECT_EQ(first_difference(reference, report), "") << "threads=" << threads;
     }
   }
 }
