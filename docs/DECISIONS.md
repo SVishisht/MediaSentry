@@ -212,11 +212,15 @@ apt (now `scripts/setup_linux.sh`).
 ## D18. Skipped tests are visible as skipped
 
 - Context: the test plan requires tests for an unavailable encoder to be reported as SKIPPED,
-  never PASSED. CTest counts a GoogleTest `GTEST_SKIP()` as passed unless told otherwise.
-- Decision: `SKIP_REGULAR_EXPRESSION "\[  SKIPPED \]"` on every discovered test. A test-only
-  environment variable, `MEDIASENTRY_TEST_HIDE_ENCODERS=libx265,libvpx-vp9`, makes listed
-  encoders count as unavailable so the skip path can be demonstrated on a machine that has them
-  all (`ctest -R MediaMatrix` then lists the HEVC and VP9 cases as Skipped).
+  never PASSED.
+- Finding: CMake's GoogleTest module already sets `SKIP_REGULAR_EXPRESSION "[  SKIPPED ]"` on
+  every test found by `gtest_discover_tests` (visible in the generated
+  `build/release/mediasentry_tests[1]_tests.cmake`), so `GTEST_SKIP()` shows as "Skipped".
+  An explicit duplicate of that property, added first, made CMake 4.4.5 on the macOS CI
+  runner fail to parse the generated test file; it was removed.
+- A test-only environment variable, `MEDIASENTRY_TEST_HIDE_ENCODERS=libx265,libvpx-vp9`, makes
+  listed encoders count as unavailable so the skip path can be demonstrated on a machine that
+  has them all: `ctest -R MediaMatrix` then lists the HEVC and VP9 cases as Skipped.
 
 ## D19. FFmpeg 9 / OpenCV 5 on the macOS CI runner
 
