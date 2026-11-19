@@ -217,3 +217,16 @@ apt (now `scripts/setup_linux.sh`).
   environment variable, `MEDIASENTRY_TEST_HIDE_ENCODERS=libx265,libvpx-vp9`, makes listed
   encoders count as unavailable so the skip path can be demonstrated on a machine that has them
   all (`ctest -R MediaMatrix` then lists the HEVC and VP9 cases as Skipped).
+
+## D19. FFmpeg 9 / OpenCV 5 on the macOS CI runner
+
+- Context: the GitHub-hosted `macos-latest` runner installs Homebrew FFmpeg 9.0.2 and OpenCV
+  5.0.0, a major version newer than this workspace (FFmpeg 6.1.1, OpenCV 4.6.0). Its first
+  build failed: `AVCodec::pix_fmts` no longer exists.
+- Decision: query encoder pixel formats with `avcodec_get_supported_config()` from libavcodec
+  61.13.100 (FFmpeg 7.1) on, `pix_fmts` before that. Checked locally by installing the FFmpeg
+  n9.0.2 headers from GitHub into a scratch prefix and running `g++ -fsyntax-only` with the
+  project's warning flags over every C++ file: no errors, no deprecation warnings. Link and
+  runtime behaviour on FFmpeg 9 and OpenCV 5 are only checked by the macOS CI job.
+- `macos-14` was replaced by `macos-latest`: GitHub rejected the `macos-14` runner
+  configuration for this repository before any step ran.

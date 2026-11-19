@@ -89,9 +89,23 @@ VideoEncoder::VideoEncoder(const EncoderOptions& options) : impl_(std::make_uniq
     pix = av_get_pix_fmt(o.pixel_format.c_str());
     if (pix == AV_PIX_FMT_NONE) usage_error("unknown pixel format '" + o.pixel_format + "'");
   }
-  if (enc->pix_fmts) {
+  // Pixel formats the encoder accepts. AVCodec::pix_fmts was deprecated in FFmpeg 7.1
+  // (libavcodec 61.13.100) in favour of avcodec_get_supported_config() and later removed.
+  const AVPixelFormat* supported = nullptr;
+#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 13, 100)
+  {
+    const void* configs = nullptr;
+    int count = 0;
+    if (avcodec_get_supported_config(nullptr, enc, AV_CODEC_CONFIG_PIX_FORMAT, 0, &configs,
+                                     &count) >= 0)
+      supported = static_cast<const AVPixelFormat*>(configs);  // nullptr: no restriction known
+  }
+#else
+  supported = enc->pix_fmts;
+#endif
+  if (supported) {
     bool ok = false;
-    for (const AVPixelFormat* p = enc->pix_fmts; *p != AV_PIX_FMT_NONE; ++p) ok = ok || *p == pix;
+    for (const AVPixelFormat* p = supported; *p != AV_PIX_FMT_NONE; ++p) ok = ok || *p == pix;
     if (!ok)
       usage_error(std::string("encoder '") + s.codec_name + "' does not support pixel format '" +
                   av_get_pix_fmt_name(pix) + "'");
