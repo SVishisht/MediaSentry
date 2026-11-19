@@ -20,7 +20,8 @@ fi
 echo "--- installed versions ---"
 cmake --version | head -1
 c++ --version | head -1
-for lib in libavformat libavcodec libavutil libswscale opencv4 nlohmann_json gtest; do
+for lib in libavformat libavcodec libavutil libswscale opencv5 opencv4 nlohmann_json gtest; do
+  pkg-config --exists "$lib" || continue
   printf '%s %s\n' "$lib" "$(pkg-config --modversion "$lib")"
 done
 .venv/bin/python --version

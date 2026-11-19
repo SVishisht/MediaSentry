@@ -31,7 +31,7 @@ apt (now `scripts/setup_linux.sh`).
 
 - Context: macOS is a primary target, but no Mac was available for most of development.
 - Decision: build, test and benchmark on Ubuntu 24.04. `scripts/setup_macos.sh` and the macOS CI
-  job are authored but marked "not verified on macOS". Every benchmark number is labelled as a
+  job were authored here; the macOS job later passed on GitHub Actions (D19, D20). Every benchmark number is labelled as a
   cloud-VM result.
 - Alternatives: none at the time.
 - Consequence: no macOS claim is made anywhere; VideoToolbox cannot be verified yet.
@@ -234,3 +234,25 @@ apt (now `scripts/setup_linux.sh`).
   runtime behaviour on FFmpeg 9 and OpenCV 5 are only checked by the macOS CI job.
 - `macos-14` was replaced by `macos-latest`: GitHub rejected the `macos-14` runner
   configuration for this repository before any step ran.
+
+## D20. Determinism failure on macOS traced to the OpenCV 5 noise bug
+
+- Context: on the macOS runner (OpenCV 5.0.0) `SceneRenderer.StaticSceneNoiseChangesFramesSlightly`
+  failed (mean frame difference 42.6 instead of < 6) and
+  `Pipeline.ReportsAreIdenticalForAnyThreadCount` failed for 2, 3 and 8 threads.
+- Evidence: in OpenCV 5 a scalar `mean`/`stddev` passed to `RNG::fill`/`randn` on a 3-channel
+  matrix applies to channel 0 only (shown with opencv-python 5.0.0: per-channel std
+  `[2.21, 0.0, 0.0]` for scalar arguments versus `[2.21, 2.22, 2.22]` with `Scalar::all`). In
+  C++ the other channels' noise was not well defined, so `synth` output was not reproducible.
+  The most likely link to the determinism failure (inferred, not observed directly): CTest runs
+  tests in parallel processes that share the generated-clip cache, so a clip could be
+  regenerated with different content between a test's reference run and its threaded runs.
+  After the fix the test passes on macOS, and the new OpenCV-thread test rules out the other
+  candidate (features depending on OpenCV's thread count).
+- Decision: pass `cv::Scalar::all(...)` to every `RNG::fill`. On OpenCV 4.6 the generated clips
+  decode identically before and after (checked with `ffmpeg -f framemd5` on `static` and
+  `moving` clips). Added `FeatureDeterminism.IndependentOfOpenCvThreadCount` (features and
+  signatures are bit-identical with 1 and 4 OpenCV threads) and a JSON diff in the determinism
+  test so a future failure names the field. Both tests pass on Linux and macOS.
+- A suspected CI hang turned out to be a slow apt mirror (installation stalls of 50-126 s) plus
+  a run cancelled early by me; no code change was made for it.

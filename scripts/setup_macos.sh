@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Installs MediaSentry build dependencies on macOS with Homebrew and creates the Python venv.
-# NOT VERIFIED ON macOS: this script was written on Linux and has not been
-# executed on a Mac. No sudo is used.
+# Not yet run on a personal Mac. It is executed by the macOS
+# job of .github/workflows/ci.yml (GitHub-hosted macos-latest runner), where it succeeded.
+# No sudo is used.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -21,7 +22,8 @@ fi
 echo "--- installed versions ---"
 cmake --version | head -1
 c++ --version | head -1
-for lib in libavformat libavcodec libavutil libswscale opencv4 nlohmann_json gtest; do
-  printf '%s %s\n' "$lib" "$(pkg-config --modversion "$lib" 2>/dev/null || echo '?')"
+for lib in libavformat libavcodec libavutil libswscale opencv5 opencv4 nlohmann_json gtest; do
+  pkg-config --exists "$lib" || continue
+  printf '%s %s\n' "$lib" "$(pkg-config --modversion "$lib")"
 done
 .venv/bin/python --version

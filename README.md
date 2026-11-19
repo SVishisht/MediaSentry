@@ -8,9 +8,11 @@ Python and run natively in C++, finds frozen intervals, and writes a versioned J
 It needs no camera, network service or account: everything, including its test media and
 training data, is generated locally.
 
-> **Scope.** Userspace multimedia software for macOS and Linux. It was built, tested and
-> benchmarked on **Linux (Ubuntu 24.04, cloud VM)**; the macOS setup script and CI job are
-> authored but **not verified on macOS**. The classifier was trained and evaluated on
+> **Scope.** Userspace multimedia software for macOS and Linux. It was developed, tested and
+> benchmarked on **Linux (Ubuntu 24.04, cloud VM)**. On macOS it has been built and tested
+> only by GitHub Actions (`macos-latest`: macOS 26.7.2, arm64, FFmpeg 9.0.2, OpenCV 5.1.0),
+> where all C++ and Python tests pass; it has **not been run or benchmarked on a personal
+> Mac**. The classifier was trained and evaluated on
 > **synthetic data only**; its accuracy on real camera footage has not been measured.
 
 ## Features
@@ -67,11 +69,13 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - OpenCV (core, imgproc, imgcodecs), nlohmann/json, GoogleTest
 - Python >= 3.10 for dataset generation, training and the Python tests (not needed to analyze)
 
-Versions used for every result in this repository: Ubuntu 24.04.5, GCC 13.3.0, CMake 3.28.3,
-FFmpeg 6.1.1 (libavformat 60.16.100, libavcodec 60.31.102), OpenCV 4.6.0, nlohmann/json
-3.11.3, GoogleTest 1.14.0, Python 3.13 with the packages pinned in `requirements.txt`.
+Versions used for every measured result in this repository: Ubuntu 24.04.5, GCC 13.3.0, CMake
+3.28.3, FFmpeg 6.1.1 (libavformat 60.16.100, libavcodec 60.31.102), OpenCV 4.6.0,
+nlohmann/json 3.11.3, GoogleTest 1.14.0, Python 3.13 with the packages pinned in
+`requirements.txt`. The code also builds and passes its tests with FFmpeg 9.0.2, OpenCV 5.1.0,
+CMake 4.5 and Apple clang 21 (GitHub Actions macOS runner).
 
-### macOS (not verified on macOS)
+### macOS (verified only on GitHub's hosted macOS runner)
 
 ```bash
 scripts/setup_macos.sh     # brew install cmake ninja pkg-config ffmpeg opencv nlohmann-json googletest; .venv
@@ -260,10 +264,12 @@ Latest results (Ubuntu 24.04 cloud VM; exact commands and output in
 
 | suite | passed | failed | skipped |
 |---|---|---|---|
-| C++, release (`ctest --preset release`) | 108 | 0 | 0 |
+| C++, release (`ctest --preset release`) | 109 | 0 | 0 |
 | Python (`pytest`) | 67 | 0 | 0 |
-| C++, asan preset (ASan + UBSan + LSan) | 108 | 0 | 0 |
+| C++, asan preset (ASan + UBSan + LSan) | 109 | 0 | 0 |
 | CLI tests against the asan binary | 32 | 0 | 0 |
+| GitHub Actions `ubuntu-24.04` (release + asan) | all | 0 | 0 |
+| GitHub Actions `macos-latest` (C++ + Python) | 109 + 67 | 0 | 0 |
 
 Coverage includes known-answer feature tests, model validation and parity, every encoder in
 the test media matrix (H.264 yuv420p MP4, H.264 10-bit MP4, MPEG-4 Part 2 in MP4 and AVI,
@@ -323,7 +329,8 @@ noise). 4-thread results, stage breakdowns and methodology:
 - **Analysis resolution.** The bundled model expects `--analysis-long-side 640`; videos smaller
   than that are upscaled and may read as blurry (a warning is emitted).
 - **Not analyzed:** audio, interlacing, HDR transfer functions. Hardware decoding is not used.
-- **macOS is not verified**; the CI workflow is authored, not executed in this environment.
+- **macOS** is verified only through GitHub Actions (build + tests on `macos-latest`); no Mac
+  benchmark exists and VideoToolbox hardware decoding is not implemented.
 - Per-frame records in the report grow with the number of sampled frames (`--no-frames`
   omits them from the file).
 
