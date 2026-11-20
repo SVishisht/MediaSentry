@@ -343,3 +343,25 @@ apt (now `scripts/setup_linux.sh`).
   own pre-registered parity test). Neither was done.
 - Consequence: `--tuning luma_fast_path=0` (on `analyze` and `bench`) restores the BGR path.
   The Mac benchmark (`docs/REPRODUCING.md`) measures the same pair on ARM.
+
+## D29. Real camera content test: a harness bug in the first run
+
+- Context: the first run of `scripts/eval_real_content.sh` (pre-registered in
+  `docs/PREREGISTRATION_REAL_CONTENT.md`) passed the prepared photos to the generator's
+  `scene_variants` as 8-bit images. The generator works on float32 in [0, 1], so every photo
+  variant saturated and was scored as overexposed (model and baseline identical, macro-F1 0.3694).
+- Decision: discard that run as a harness error, convert the photos to float32 / 255 (what
+  `render_scene` returns), and rerun. Nothing else changed: same images, seed, model, thresholds
+  and rules. The video part does not use the generator and gave the same numbers in both runs.
+- Consequence: the results in `models/real_content_evaluation.md` are from the corrected run.
+
+## D30. The model calls real camera frames blurry
+
+- Finding (D29's corrected run): on real photographs the model misses most usable images
+  (usable recall 0.45, all misses predicted blurry), and on the clean real CCTV clip it calls
+  462 of 465 frames blurry, while the one-threshold baseline gets them right.
+- Cause, from the model weights: synthetic usable images are much sharper than real camera
+  frames (median Laplacian variance 2,192 vs 448 on the CCTV clip). The classes are separated
+  so widely that the learned blur boundary sits far above real-camera sharpness.
+- Decision: fix it in the training data, under a new pre-registration with an acceptance test
+  on real content that was not used to design the fix (`docs/PREREGISTRATION_V3.md`).

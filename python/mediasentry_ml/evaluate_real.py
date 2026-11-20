@@ -100,6 +100,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--margin", type=float, default=0.5)
     parser.add_argument("--out-json", required=True)
     parser.add_argument("--out-md", required=True)
+    parser.add_argument("--title", default="MediaSentry on real footage")
+    parser.add_argument("--description", default=None,
+                        help="replaces the default intro paragraph (which assumes hand-labelled phone clips)")
     args = parser.parse_args(argv)
 
     clips = load_labels(Path(args.labels))
@@ -164,12 +167,14 @@ def main(argv: list[str] | None = None) -> int:
            "intervals": intervals, "per_clip": per_clip}
     write_json(args.out_json, out)
 
-    lines = ["# MediaSentry on real footage", "",
-             f"{len(clips)} clips recorded and labelled by hand; {len(y_true)} sampled frames scored "
+    intro = args.description or ("This is a small, informal test: one recording device, hand-marked boundaries, "
+                                 "few clips. Treat it as a sanity check of synthetic-to-real transfer, not a benchmark.")
+    source = "labelled clips" if args.description else "clips recorded and labelled by hand"
+    lines = [f"# {args.title}", "",
+             f"{len(clips)} {source}; {len(y_true)} sampled frames scored "
              f"(frames within {args.margin} s of a labelled boundary skipped). Model `{metrics['model_version']}`, "
              "trained on synthetic data only; nothing was tuned on these clips.", "",
-             "This is a small, informal test: one recording device, hand-marked boundaries, few clips. "
-             "Treat it as a sanity check of synthetic-to-real transfer, not a benchmark.", "",
+             intro, "",
              _table(["", "accuracy", f"macro-F1 ({len(present)} classes present)"],
                     [["logistic regression", f"{model_m['accuracy']:.4f}", f"{model_m['macro_f1_present_classes']:.4f}"],
                      ["rule-based baseline", f"{base_m['accuracy']:.4f}", f"{base_m['macro_f1_present_classes']:.4f}"]]), "",
