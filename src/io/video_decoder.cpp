@@ -136,28 +136,31 @@ struct VideoDecoder::Impl {
   cv::Mat native_bgr;  // scratch for the two-step path
   cv::Mat unrotated;   // scratch when rotation metadata must be applied
 
-  void ensure_sws(const AVFrame* f, int dst_w, int dst_h);
-  void scale_into(const AVFrame* f, cv::Mat& dst, int dst_w, int dst_h);
+  void ensure_sws(const AVFrame* f, int dst_w, int dst_h, AVPixelFormat dst_fmt);
+  void scale_into(const AVFrame* f, cv::Mat& dst, int dst_w, int dst_h, bool luma);
+  AVPixelFormat sws_dst_fmt = AV_PIX_FMT_NONE;
 };
 
-void VideoDecoder::Impl::ensure_sws(const AVFrame* f, int dst_w, int dst_h) {
+void VideoDecoder::Impl::ensure_sws(const AVFrame* f, int dst_w, int dst_h,
+                                    AVPixelFormat dst_fmt) {
   bool implied_full = false;
   const AVPixelFormat src_fmt =
       ff::normalize_pixel_format(static_cast<AVPixelFormat>(f->format), &implied_full);
   const int src_range = (implied_full || f->color_range == AVCOL_RANGE_JPEG) ? 1 : 0;
   const int cs = ff::sws_colorspace_for(f->colorspace, codec->codec_id, f->height);
   if (sws && sws_src_w == f->width && sws_src_h == f->height && sws_src_fmt == src_fmt &&
-      sws_dst_w == dst_w && sws_dst_h == dst_h && sws_src_range == src_range && sws_cs == cs) {
+      sws_dst_w == dst_w && sws_dst_h == dst_h && sws_src_range == src_range && sws_cs == cs &&
+      sws_dst_fmt == dst_fmt) {
     return;
   }
-  sws.reset(sws_getContext(f->width, f->height, src_fmt, dst_w, dst_h, AV_PIX_FMT_BGR24,
+  sws.reset(sws_getContext(f->width, f->height, src_fmt, dst_w, dst_h, dst_fmt,
                            kSwsFlags, nullptr, nullptr, nullptr));
   if (!sws) {
     const char* name = av_get_pix_fmt_name(src_fmt);
     input_error(std::string("cannot convert pixel format '") + (name ? name : "unknown") +
                 "' to BGR");
   }
-  // Source: stream matrix and range. Destination: full-range RGB.
+  // Source: stream matrix and range. Destination: full-range BGR or full-range luma.
   sws_setColorspaceDetails(sws.get(), sws_getCoefficients(cs), src_range,
                            sws_getCoefficients(SWS_CS_DEFAULT), 1, 0, 1 << 16, 1 << 16);
   sws_src_w = f->width;
@@ -167,11 +170,13 @@ void VideoDecoder::Impl::ensure_sws(const AVFrame* f, int dst_w, int dst_h) {
   sws_dst_h = dst_h;
   sws_src_range = src_range;
   sws_cs = cs;
+  sws_dst_fmt = dst_fmt;
 }
 
-void VideoDecoder::Impl::scale_into(const AVFrame* f, cv::Mat& dst, int dst_w, int dst_h) {
-  ensure_sws(f, dst_w, dst_h);
-  dst.create(dst_h, dst_w, CV_8UC3);  // no-op when the buffer already has this shape
+void VideoDecoder::Impl::scale_into(const AVFrame* f, cv::Mat& dst, int dst_w, int dst_h,
+                                    bool luma) {
+  ensure_sws(f, dst_w, dst_h, luma ? AV_PIX_FMT_GRAY8 : AV_PIX_FMT_BGR24);
+  dst.create(dst_h, dst_w, luma ? CV_8UC1 : CV_8UC3);  // no-op when the shape already matches
   std::uint8_t* dst_data[4] = {dst.data, nullptr, nullptr, nullptr};
   int dst_linesize[4] = {static_cast<int>(dst.step), 0, 0, 0};
   const int rows = sws_scale(sws.get(), f->data, f->linesize, 0, f->height, dst_data, dst_linesize);
@@ -383,7 +388,7 @@ cv::Size VideoDecoder::converted_size(int analysis_long_side) const {
   return analysis_size(impl_->info.display_width, impl_->info.display_height, analysis_long_side);
 }
 
-void VideoDecoder::convert_current(cv::Mat& dst, int analysis_long_side, bool fused) {
+void VideoDecoder::convert_current(cv::Mat& dst, int analysis_long_side, bool fused, bool luma) {
   Impl& s = *impl_;
   const AVFrame* f = s.frame.get();
   if (s.frame_index < 0 || !f->data[0])
@@ -396,10 +401,10 @@ void VideoDecoder::convert_current(cv::Mat& dst, int analysis_long_side, bool fu
   const int pre_h = swap ? out.width : out.height;
   cv::Mat& target = rot == 0 ? dst : s.unrotated;
   if (fused) {
-    s.scale_into(f, target, pre_w, pre_h);
+    s.scale_into(f, target, pre_w, pre_h, luma);
   } else {
-    s.scale_into(f, s.native_bgr, f->width, f->height);
-    target.create(pre_h, pre_w, CV_8UC3);
+    s.scale_into(f, s.native_bgr, f->width, f->height, luma);
+    target.create(pre_h, pre_w, luma ? CV_8UC1 : CV_8UC3);
     cv::resize(s.native_bgr, target, cv::Size(pre_w, pre_h), 0, 0, cv::INTER_AREA);
   }
   if (rot == 90) cv::rotate(s.unrotated, dst, cv::ROTATE_90_CLOCKWISE);

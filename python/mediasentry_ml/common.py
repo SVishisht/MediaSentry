@@ -12,7 +12,7 @@ import numpy as np
 
 CLASSES = ["usable", "blurry", "underexposed", "overexposed", "black_frame"]
 
-FEATURE_SCHEMA = "features/v1"
+FEATURE_SCHEMA = "features/v2"
 MODEL_SCHEMA = "mediasentry.model/1"
 
 # Order is defined by the C++ extractor (include/mediasentry/analysis/feature_extractor.hpp).
@@ -27,7 +27,12 @@ FEATURE_NAMES = [
     "clipped_fraction",
     "edge_density",
     "entropy",
+    # added in features/v2 (docs/PREREGISTRATION_V2.md)
+    "fine_detail_ratio",
+    "blockiness",
+    "noise_sigma",
 ]
+V1_FEATURE_COUNT = 10
 
 # Monotonic transforms applied before scaling; recorded in the model JSON and re-applied by
 # the C++ inference code.

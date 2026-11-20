@@ -114,7 +114,8 @@ void run_sequential(VideoDecoder& decoder, const AnalysisConfig& config, const M
     if (!sampler.should_sample(decoder.frame_index(), decoder.timestamp_seconds())) {
       if (!tuning.convert_sampled_only) {
         ScopedTimer timer(stats.convert_seconds);
-        decoder.convert_current(discard, config.analysis_long_side, tuning.fused_convert);
+        decoder.convert_current(discard, config.analysis_long_side, tuning.fused_convert,
+                                tuning.luma_fast_path);
       }
       continue;
     }
@@ -122,7 +123,8 @@ void run_sequential(VideoDecoder& decoder, const AnalysisConfig& config, const M
     cv::Mat& target = tuning.use_frame_pool ? buffer : fresh;
     {
       ScopedTimer timer(stats.convert_seconds);
-      decoder.convert_current(target, config.analysis_long_side, tuning.fused_convert);
+      decoder.convert_current(target, config.analysis_long_side, tuning.fused_convert,
+                                tuning.luma_fast_path);
     }
     FrameRecord rec;
     rec.frame_index = decoder.frame_index();
@@ -215,7 +217,8 @@ void run_threaded(VideoDecoder& decoder, const AnalysisConfig& config, const Mod
         if (!sampler.should_sample(decoder.frame_index(), decoder.timestamp_seconds())) {
           if (!tuning.convert_sampled_only) {
             ScopedTimer timer(stats.convert_seconds);
-            decoder.convert_current(discard, config.analysis_long_side, tuning.fused_convert);
+            decoder.convert_current(discard, config.analysis_long_side, tuning.fused_convert,
+                                tuning.luma_fast_path);
           }
           continue;
         }
@@ -224,7 +227,8 @@ void run_threaded(VideoDecoder& decoder, const AnalysisConfig& config, const Mod
         {
           ScopedTimer timer(stats.convert_seconds);
           decoder.convert_current(pool.buffer(slot), config.analysis_long_side,
-                                  tuning.fused_convert);
+                                  tuning.fused_convert,
+                                tuning.luma_fast_path);
         }
         Job job;
         job.slot = slot;
@@ -391,7 +395,8 @@ AnalysisResult analyze_video(const std::string& path, const AnalysisConfig& conf
   result.threads = threads;
   result.decoder_threads = dopt.decoder_threads;
   const cv::Size frame_size = decoder.converted_size(config.analysis_long_side);
-  result.frame_buffer_bytes = static_cast<std::int64_t>(frame_size.width) * frame_size.height * 3;
+  result.frame_buffer_bytes =
+      static_cast<std::int64_t>(frame_size.width) * frame_size.height * (tuning.luma_fast_path ? 1 : 3);
 
   DecodeStats stats;
   {

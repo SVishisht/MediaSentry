@@ -4,7 +4,7 @@ Every image is rendered procedurally; nothing is downloaded. Labels come from th
 parameters only, never from feature values. See docs/DATASET.md for the full description.
 
 Usage:
-    python -m mediasentry_ml.generate_dataset --out data/dataset --scenes 180 --seed 20261117
+    python -m mediasentry_ml.generate_dataset --out data/dataset --scenes 270 --seed 20261117
 """
 
 from __future__ import annotations
@@ -22,9 +22,9 @@ import numpy as np
 
 from .common import CLASSES, write_json
 
-GENERATOR_VERSION = "dataset/1"
+GENERATOR_VERSION = "dataset/2"
 
-FAMILIES = ["gradient", "geometric", "text", "texture", "shapes", "natural"]
+FAMILIES = ["gradient", "geometric", "text", "texture", "shapes", "natural", "urban", "indoor", "foliage"]
 
 # ---- Severity ranges (documented in docs/DATASET.md; a test asserts the gaps) ---------------
 USABLE_GAIN = (0.90, 1.10)          # brightness jitter
@@ -51,6 +51,20 @@ JPEG_QUALITY = (70, 96)
 JPEG_PROBABILITY = 0.8
 
 VARIANTS_PER_CLASS = 4
+
+# ---- Hard set (pre-registered in docs/PREREGISTRATION_V2.md; evaluation only) ---------------
+# Severities outside the training ranges but on the correct side of every class boundary.
+HARD_USABLE_GAIN = ((0.85, 0.90), (1.10, 1.15))     # one of the two intervals, chosen at random
+HARD_USABLE_GAMMA = ((0.88, 0.92), (1.08, 1.12))
+HARD_USABLE_BLUR_SIGMA = (0.45, 0.60)
+HARD_BLUR_GAUSSIAN_SIGMA = (1.0, 2.0)
+HARD_BLUR_BOX_SIZES = (3, 5)
+HARD_BLUR_MOTION_LENGTH = (5, 9)                    # odd
+HARD_UNDEREXPOSED_TARGET_MEAN = (0.20, 0.28)
+HARD_OVEREXPOSED_GAIN = (1.6, 2.2)
+HARD_OVEREXPOSED_OFFSET = (0.0, 0.05)
+HARD_BLACK_GAIN = (0.02, 0.035)
+HARD_BLACK_OFFSET = (4.0 / 255.0, 6.0 / 255.0)
 
 _WORDS = [
     "MEDIA", "SENTRY", "FRAME", "QUALITY", "ANALYSIS", "SIGNAL", "0123456789", "PIXEL", "LUMA",
@@ -272,6 +286,86 @@ def _scene_natural(rng: np.random.Generator, h: int, w: int) -> np.ndarray:
     return img
 
 
+def _scene_urban(rng: np.random.Generator, h: int, w: int) -> np.ndarray:
+    """Building facades with window grids, signs and a sky band."""
+    img = _u8(_gradient_base(rng, h, w, 0.45, 0.8))
+    x = int(rng.integers(-20, 10))
+    while x < w:
+        bw = int(rng.integers(70, 190))
+        top = int(rng.integers(h // 10, h // 2))
+        wall = _color(rng, 0.25, 0.75)
+        cv2.rectangle(img, (x, top), (x + bw, h), wall, -1)
+        cw, ch = int(rng.integers(8, 18)), int(rng.integers(10, 22))
+        gx, gy = cw + int(rng.integers(4, 10)), ch + int(rng.integers(5, 12))
+        lit = rng.uniform(0.2, 0.7)
+        for yy in range(top + 8, h - ch, gy):
+            for xx in range(x + 6, x + bw - cw, gx):
+                c = _color(rng, 0.6, 0.95) if rng.random() < lit else _color(rng, 0.05, 0.3)
+                cv2.rectangle(img, (xx, yy), (xx + cw, yy + ch), c, -1)
+                cv2.rectangle(img, (xx, yy), (xx + cw, yy + ch), (20, 20, 20), 1)
+        if rng.random() < 0.6:
+            sx, sy = x + int(rng.integers(5, max(6, bw - 60))), top + int(rng.integers(5, 40))
+            cv2.rectangle(img, (sx, sy), (sx + 55, sy + 18), _color(rng, 0.1, 0.9), -1)
+            cv2.putText(img, _WORDS[int(rng.integers(0, len(_WORDS)))][:6], (sx + 3, sy + 14),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.4, _color(rng, 0.0, 1.0), 1, cv2.LINE_AA)
+        x += bw + int(rng.integers(0, 15))
+    _add_detail(rng, img, int(rng.integers(20, 50)))
+    return img
+
+
+def _scene_indoor(rng: np.random.Generator, h: int, w: int) -> np.ndarray:
+    """Room: two walls and a floor with soft lighting, furniture blocks, framed pictures."""
+    base = _gradient_base(rng, h, w, 0.35, 0.7)
+    # Soft light falloff from a random point.
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    lx, ly = rng.uniform(0, w), rng.uniform(0, h / 2)
+    light = 1.0 - 0.45 * np.clip(np.hypot(xx - lx, yy - ly) / (0.9 * w), 0, 1)
+    img = _u8(base * light[..., None])
+    corner = int(rng.integers(w // 3, 2 * w // 3))
+    floor = int(rng.integers(int(h * 0.6), int(h * 0.8)))
+    cv2.line(img, (corner, 0), (corner, floor), _color(rng, 0.1, 0.4), 2, cv2.LINE_AA)
+    cv2.rectangle(img, (0, floor), (w, h), _color(rng, 0.2, 0.6), -1)
+    for k in range(0, w, int(rng.integers(18, 40))):  # floor boards
+        cv2.line(img, (k, floor), (k + int(rng.integers(-30, 30)), h), _color(rng, 0.1, 0.4), 1, cv2.LINE_AA)
+    for _ in range(int(rng.integers(2, 5))):  # framed pictures with fine content
+        fx, fy = int(rng.integers(10, w - 90)), int(rng.integers(10, max(11, floor - 80)))
+        fw, fh = int(rng.integers(40, 90)), int(rng.integers(30, 70))
+        cv2.rectangle(img, (fx, fy), (fx + fw, fy + fh), _color(rng, 0.05, 0.3), 3)
+        inner = img[fy + 3:fy + fh - 3, fx + 3:fx + fw - 3]
+        if inner.size:
+            noise = rng.integers(0, 256, size=inner.shape[:2], dtype=np.uint8)
+            inner[...] = cv2.cvtColor(cv2.GaussianBlur(noise, (0, 0), 1.0), cv2.COLOR_GRAY2BGR)
+    for _ in range(int(rng.integers(3, 7))):  # furniture
+        bx, bw = int(rng.integers(0, w - 60)), int(rng.integers(40, 160))
+        bh = int(rng.integers(30, 120))
+        top = max(0, floor - bh + int(rng.integers(0, 40)))
+        cv2.rectangle(img, (bx, top), (bx + bw, min(h - 1, top + bh)), _color(rng, 0.15, 0.7), -1)
+        cv2.rectangle(img, (bx, top), (bx + bw, min(h - 1, top + bh)), _color(rng, 0.0, 0.25), 1)
+    _add_detail(rng, img, int(rng.integers(30, 70)))
+    return img
+
+
+def _scene_foliage(rng: np.random.Generator, h: int, w: int) -> np.ndarray:
+    """Dense organic strokes and leaf-like ellipses over a green-brown base."""
+    field = _band_noise(rng, h, w, [(40, 0.7), (10, 0.4)])
+    t = np.clip(0.5 + 0.5 * field, 0, 1)[..., None]
+    dark = np.array([rng.uniform(0.05, 0.2), rng.uniform(0.2, 0.4), rng.uniform(0.05, 0.2)], np.float32)
+    light = np.array([rng.uniform(0.2, 0.45), rng.uniform(0.5, 0.8), rng.uniform(0.3, 0.6)], np.float32)
+    img = _u8(dark[None, None, :] * (1 - t) + light[None, None, :] * t)
+    for _ in range(int(rng.integers(250, 500))):
+        c = (int(rng.integers(0, w)), int(rng.integers(0, h)))
+        axes = (int(rng.integers(3, 14)), int(rng.integers(2, 7)))
+        g = float(rng.uniform(0.25, 0.9))
+        col = (int(255 * g * rng.uniform(0.2, 0.6)), int(255 * g), int(255 * g * rng.uniform(0.2, 0.7)))
+        cv2.ellipse(img, c, axes, float(rng.uniform(0, 180)), 0, 360, col, -1, cv2.LINE_AA)
+        if rng.random() < 0.3:
+            cv2.ellipse(img, c, axes, float(rng.uniform(0, 180)), 0, 360, (10, 40, 10), 1, cv2.LINE_AA)
+    for _ in range(int(rng.integers(10, 30))):  # twigs
+        pts = np.cumsum(rng.normal(0, 10, size=(int(rng.integers(4, 9)), 2)), axis=0) + rng.uniform([0, 0], [w, h])
+        cv2.polylines(img, [pts.astype(np.int32)], False, _color(rng, 0.05, 0.3), 1, cv2.LINE_AA)
+    return img
+
+
 _SCENE_BUILDERS = {
     "gradient": _scene_gradient,
     "geometric": _scene_geometric,
@@ -279,6 +373,9 @@ _SCENE_BUILDERS = {
     "texture": _scene_texture,
     "shapes": _scene_shapes,
     "natural": _scene_natural,
+    "urban": _scene_urban,
+    "indoor": _scene_indoor,
+    "foliage": _scene_foliage,
 }
 
 
@@ -367,6 +464,60 @@ def make_black(img: np.ndarray, rng: np.random.Generator, s: float) -> tuple[np.
     return np.clip(img * gain + offset, 0.0, 1.0), "near_black", s
 
 
+def _pick(rng: np.random.Generator, intervals) -> float:
+    lo, hi = intervals[int(rng.integers(0, len(intervals)))]
+    return float(rng.uniform(lo, hi))
+
+
+def make_usable_hard(img, rng):
+    gain = _pick(rng, HARD_USABLE_GAIN)
+    gamma = _pick(rng, HARD_USABLE_GAMMA)
+    out = np.clip(np.power(img, gamma) * gain, 0.0, 1.0)
+    out = cv2.GaussianBlur(out, (0, 0), float(rng.uniform(*HARD_USABLE_BLUR_SIGMA)))
+    return out, "hard_usable", 0.0
+
+
+def make_blurry_hard(img, rng, s):
+    kind = ["gaussian", "box", "motion"][int(rng.integers(0, 3))]
+    if kind == "gaussian":
+        out = cv2.GaussianBlur(img, (0, 0), _lerp(HARD_BLUR_GAUSSIAN_SIGMA, s * 0.999))
+    elif kind == "box":
+        k = HARD_BLUR_BOX_SIZES[0] if s < 0.5 else HARD_BLUR_BOX_SIZES[1]
+        out = cv2.blur(img, (k, k))
+    else:
+        length = min(HARD_BLUR_MOTION_LENGTH[1], _odd(_lerp(HARD_BLUR_MOTION_LENGTH, s)))
+        k8 = np.zeros((length, length), dtype=np.uint8)
+        angle = float(rng.uniform(0, math.pi))
+        c = (length - 1) / 2.0
+        dx, dy = math.cos(angle) * c, math.sin(angle) * c
+        cv2.line(k8, (int(round(c - dx)), int(round(c - dy))), (int(round(c + dx)), int(round(c + dy))), 255, 1)
+        kernel = k8.astype(np.float32)
+        kernel /= max(1e-6, float(kernel.sum()))
+        out = cv2.filter2D(img, -1, kernel, borderType=cv2.BORDER_REFLECT_101)
+    gain = float(rng.uniform(*USABLE_GAIN))
+    return np.clip(out * gain, 0.0, 1.0), "hard_" + kind, s
+
+
+def make_underexposed_hard(img, rng, s):
+    # s = 0 the darkest hard case (just above 0.20), s = 1 the mildest (0.28).
+    target = _lerp((HARD_UNDEREXPOSED_TARGET_MEAN[0] + 1e-3, HARD_UNDEREXPOSED_TARGET_MEAN[1]), s)
+    shaped = np.power(img, float(rng.uniform(*UNDEREXPOSED_GAMMA)))
+    mean = float(_luma(shaped).mean())
+    return np.clip(shaped * (target / max(mean, 1e-4)), 0.0, 1.0), "hard_gamma_gain", s
+
+
+def make_overexposed_hard(img, rng, s):
+    gain = _lerp(HARD_OVEREXPOSED_GAIN, s * 0.999)
+    offset = float(rng.uniform(*HARD_OVEREXPOSED_OFFSET))
+    return np.clip(img * gain + offset, 0.0, 1.0), "hard_gain_clip", s
+
+
+def make_black_hard(img, rng, s):
+    gain = _lerp(HARD_BLACK_GAIN, s)
+    offset = float(rng.uniform(*HARD_BLACK_OFFSET))
+    return np.clip(img * gain + offset, 0.0, 1.0), "hard_near_black", s
+
+
 def apply_nuisance(img: np.ndarray, rng: np.random.Generator, label: str) -> np.ndarray:
     """Sensor noise and JPEG compression, applied to every class; returns uint8 BGR."""
     out = img
@@ -386,14 +537,26 @@ def apply_nuisance(img: np.ndarray, rng: np.random.Generator, label: str) -> np.
     return u8
 
 
-def scene_variants(clean: np.ndarray, seed: int, scene_index: int, variants: int):
-    """Yields (label, variant_index, defect_kind, severity, variant_seed, uint8 image)."""
+def scene_variants(clean: np.ndarray, seed: int, scene_index: int, variants: int, hard: bool = False):
+    """Yields (label, variant_index, defect_kind, severity, variant_seed, uint8 image).
+
+    hard=True uses the pre-registered hard-set ranges (separate random stream).
+    """
     for class_index, label in enumerate(CLASSES):
         for v in range(variants):
-            variant_seed = (scene_index * 1000 + class_index * 50 + v) + 1
-            rng = _rng(seed, scene_index, 2, class_index, v)
+            variant_seed = (scene_index * 1000 + class_index * 50 + v) + 1 + (500 if hard else 0)
+            rng = _rng(seed, scene_index, 3 if hard else 2, class_index, v)
             # Stratified severity: variant v draws from the v-th of `variants` equal buckets.
             s = float((v + rng.uniform(0.0, 1.0)) / variants)
+            if hard:
+                maker = {"usable": lambda: make_usable_hard(clean, rng),
+                         "blurry": lambda: make_blurry_hard(clean, rng, s),
+                         "underexposed": lambda: make_underexposed_hard(clean, rng, s),
+                         "overexposed": lambda: make_overexposed_hard(clean, rng, s),
+                         "black_frame": lambda: make_black_hard(clean, rng, s)}[label]
+                img, kind, severity = maker()
+                yield label, v, kind, severity, variant_seed, apply_nuisance(img, rng, label)
+                continue
             if label == "usable":
                 img, kind, severity = make_usable(clean, rng)
             elif label == "blurry":
@@ -414,7 +577,7 @@ MANIFEST_COLUMNS = [
 
 
 def generate(out_dir: Path, scenes: int, seed: int, width: int = 640, height: int = 360,
-             variants: int = VARIANTS_PER_CLASS, quiet: bool = False) -> dict:
+             variants: int = VARIANTS_PER_CLASS, quiet: bool = False, hard: bool = False) -> dict:
     if scenes < len(FAMILIES) * 2:
         raise ValueError(f"need at least {len(FAMILIES) * 2} scenes (2 per family)")
     if width % 2 or height % 2:
@@ -432,7 +595,7 @@ def generate(out_dir: Path, scenes: int, seed: int, width: int = 640, height: in
         clean = render_scene(family, seed, scene_index, height, width)
         scene_dir = images_dir / scene_id
         scene_dir.mkdir()
-        for label, v, kind, severity, variant_seed, img in scene_variants(clean, seed, scene_index, variants):
+        for label, v, kind, severity, variant_seed, img in scene_variants(clean, seed, scene_index, variants, hard):
             name = f"{label}_{v}.png"
             path = scene_dir / name
             if not cv2.imwrite(str(path), img, [cv2.IMWRITE_PNG_COMPRESSION, 1]):
@@ -465,6 +628,7 @@ def generate(out_dir: Path, scenes: int, seed: int, width: int = 640, height: in
         "width": width,
         "height": height,
         "variants_per_class": variants,
+        "hard_set": hard,
         "images": len(rows),
         "class_counts": counts,
         "pixel_sha256": content.hexdigest(),
@@ -476,14 +640,17 @@ def generate(out_dir: Path, scenes: int, seed: int, width: int = 640, height: in
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", required=True, help="output directory (images/, manifest.csv, dataset_info.json)")
-    parser.add_argument("--scenes", type=int, default=180, help="number of source scenes (default 180)")
+    parser.add_argument("--scenes", type=int, default=270, help="number of source scenes (default 270)")
     parser.add_argument("--seed", type=int, default=20261117)
     parser.add_argument("--width", type=int, default=640)
     parser.add_argument("--height", type=int, default=360)
     parser.add_argument("--variants", type=int, default=VARIANTS_PER_CLASS, help="images per class per scene")
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--hard", action="store_true",
+                        help="generate the pre-registered hard set (evaluation only) instead of the training set")
     args = parser.parse_args(argv)
-    info = generate(Path(args.out), args.scenes, args.seed, args.width, args.height, args.variants, args.quiet)
+    info = generate(Path(args.out), args.scenes, args.seed, args.width, args.height, args.variants, args.quiet,
+                    args.hard)
     print(f"wrote {info['images']} synthetic images from {info['scenes']} scenes to {args.out}")
     print(f"class counts: {info['class_counts']}")
     print(f"pixel sha256: {info['pixel_sha256']}")

@@ -81,7 +81,10 @@ class VideoDecoder {
   // its size or type differs). `fused` = one sws_scale call for colour conversion + scaling;
   // otherwise convert at native size and cv::resize (kept only as a benchmark baseline).
   // Rotation metadata (90/180/270) is applied.
-  void convert_current(cv::Mat& dst, int analysis_long_side, bool fused = true);
+  // `luma` = true writes 8-bit luma (CV_8UC1) instead: the Y plane, scaled and converted to full
+  // range by the same sws_scale call (the "luma fast path"). For RGB sources sws_scale derives
+  // luma from RGB.
+  void convert_current(cv::Mat& dst, int analysis_long_side, bool fused = true, bool luma = false);
 
   // Non-fatal issues met so far (missing timestamps, skipped packets, ...).
   std::vector<std::string> warnings() const;

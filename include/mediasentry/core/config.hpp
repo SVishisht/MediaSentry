@@ -56,6 +56,7 @@ struct PipelineTuning {
   bool convert_sampled_only = true;  // false: convert every decoded frame
   bool use_frame_pool = true;        // false: allocate a fresh buffer per sampled frame
   bool limit_opencv_threads = true;  // false: leave OpenCV's internal thread pool alone
+  bool luma_fast_path = false;       // true: sws_scale writes 8-bit luma directly (no BGR)
   // Parses "key=value" (value 0/1). Throws Error(Usage) for unknown keys.
   void apply(const std::string& assignment);
   nlohmann::ordered_json to_json() const;

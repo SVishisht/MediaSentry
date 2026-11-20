@@ -1,0 +1,168 @@
+{
+  "schema": "mediasentry.feature-selection/1",
+  "rule": "keep if mean B gain >= 0.002 and A loss <= 0.002; training split only",
+  "training_scenes": 216,
+  "training_images": 4320,
+  "baseline_v1": {
+    "features": [
+      "laplacian_var",
+      "tenengrad_mean",
+      "luma_mean",
+      "luma_std",
+      "dark_fraction",
+      "bright_fraction",
+      "black_fraction",
+      "clipped_fraction",
+      "edge_density",
+      "entropy"
+    ],
+    "C": 100.0,
+    "metric_A_cv_macro_f1": 0.9951214604486477,
+    "metric_A_by_C": {
+      "0.01": 0.9852054693185742,
+      "0.1": 0.9919123267650589,
+      "1": 0.9941993772993458,
+      "10": 0.9946594368338012,
+      "100": 0.9951214604486477
+    },
+    "metric_B_lofo_mean": 0.9575397710074733,
+    "metric_B_lofo_min": 0.767912087912088,
+    "metric_B_by_family": {
+      "foliage": 0.9958328811720023,
+      "geometric": 0.9105022311912002,
+      "gradient": 1.0,
+      "indoor": 1.0,
+      "natural": 0.977007865443758,
+      "shapes": 0.9979166101511,
+      "text": 0.9791099989119791,
+      "texture": 0.767912087912088,
+      "urban": 0.9895762642851327
+    }
+  },
+  "candidates": [
+    {
+      "features": [
+        "laplacian_var",
+        "tenengrad_mean",
+        "luma_mean",
+        "luma_std",
+        "dark_fraction",
+        "bright_fraction",
+        "black_fraction",
+        "clipped_fraction",
+        "edge_density",
+        "entropy",
+        "fine_detail_ratio"
+      ],
+      "C": 100.0,
+      "metric_A_cv_macro_f1": 0.9965167896341306,
+      "metric_A_by_C": {
+        "0.01": 0.9856661349078084,
+        "0.1": 0.9918850150798638,
+        "1": 0.9948963162003539,
+        "10": 0.9958206268360195,
+        "100": 0.9965167896341306
+      },
+      "metric_B_lofo_mean": 0.9491712028416315,
+      "metric_B_lofo_min": 0.7758653454594815,
+      "metric_B_by_family": {
+        "foliage": 0.9958328811720023,
+        "geometric": 0.8520316986617275,
+        "gradient": 0.9937484737484737,
+        "indoor": 1.0,
+        "natural": 0.9895762642851327,
+        "shapes": 1.0,
+        "text": 0.9459098979627333,
+        "texture": 0.7758653454594815,
+        "urban": 0.9895762642851327
+      },
+      "candidate": "fine_detail_ratio",
+      "gain_B": -0.008368568165841861,
+      "loss_A": -0.0013953291854829075,
+      "kept": false
+    },
+    {
+      "features": [
+        "laplacian_var",
+        "tenengrad_mean",
+        "luma_mean",
+        "luma_std",
+        "dark_fraction",
+        "bright_fraction",
+        "black_fraction",
+        "clipped_fraction",
+        "edge_density",
+        "entropy",
+        "blockiness"
+      ],
+      "C": 10.0,
+      "metric_A_cv_macro_f1": 0.9941943048323136,
+      "metric_A_by_C": {
+        "0.01": 0.9845154375132845,
+        "0.1": 0.9914471947635715,
+        "1": 0.9937342452978586,
+        "10": 0.9941943048323136,
+        "100": 0.9941911158187059
+      },
+      "metric_B_lofo_mean": 0.9553126517996985,
+      "metric_B_lofo_min": 0.767912087912088,
+      "metric_B_by_family": {
+        "foliage": 0.9958328811720023,
+        "geometric": 0.934498010342575,
+        "gradient": 1.0,
+        "indoor": 1.0,
+        "natural": 0.9791099989119791,
+        "shapes": 0.9958328811720023,
+        "text": 0.937140225650472,
+        "texture": 0.767912087912088,
+        "urban": 0.9874877810361682
+      },
+      "candidate": "blockiness",
+      "gain_B": -0.0022271192077748525,
+      "loss_A": 0.0009271556163340522,
+      "kept": false
+    },
+    {
+      "features": [
+        "laplacian_var",
+        "tenengrad_mean",
+        "luma_mean",
+        "luma_std",
+        "dark_fraction",
+        "bright_fraction",
+        "black_fraction",
+        "clipped_fraction",
+        "edge_density",
+        "entropy",
+        "noise_sigma"
+      ],
+      "C": 100.0,
+      "metric_A_cv_macro_f1": 0.9935039480901351,
+      "metric_A_by_C": {
+        "0.01": 0.9845906006926356,
+        "0.1": 0.9911998578741873,
+        "1": 0.9928116088878438,
+        "10": 0.9932703700919363,
+        "100": 0.9935039480901351
+      },
+      "metric_B_lofo_mean": 0.9528136316408139,
+      "metric_B_lofo_min": 0.767912087912088,
+      "metric_B_by_family": {
+        "foliage": 0.9958328811720023,
+        "geometric": 0.9065676874365376,
+        "gradient": 0.9979166101511,
+        "indoor": 1.0,
+        "natural": 0.9426151930261518,
+        "shapes": 1.0,
+        "text": 0.9749019607843138,
+        "texture": 0.767912087912088,
+        "urban": 0.9895762642851327
+      },
+      "candidate": "noise_sigma",
+      "gain_B": -0.004726139366659443,
+      "loss_A": 0.0016175123585125961,
+      "kept": false
+    }
+  ],
+  "kept": []
+}
