@@ -58,6 +58,8 @@ void AnalysisConfig::validate() const {
   if (threads < 0 || threads > 64) usage("--threads must be in [1, 64]");
   if (decoder_threads < 0 || decoder_threads > 64) usage("--decoder-threads must be in [1, 64]");
   if (queue_capacity < 1 || queue_capacity > 1024) usage("queue_capacity must be in [1, 1024]");
+  if (hwaccel != "none" && hwaccel != "videotoolbox")
+    usage("--hwaccel must be 'none' or 'videotoolbox', got '" + hwaccel + "'");
 }
 
 void AnalysisConfig::apply_json(const nlohmann::json& j, const std::string& source) {
@@ -85,6 +87,10 @@ void AnalysisConfig::apply_json(const nlohmann::json& j, const std::string& sour
     else if (k == "queue_capacity") queue_capacity = static_cast<int>(get_integer(v, k, source));
     else if (k == "include_frames") include_frames = get_bool(v, k, source);
     else if (k == "include_path") include_path = get_bool(v, k, source);
+    else if (k == "hwaccel") {
+      if (!v.is_string()) usage(source + ": 'hwaccel' must be a string");
+      hwaccel = v.get<std::string>();
+    }
     else usage(source + ": unknown config key '" + k + "'");
   }
 }

@@ -10,6 +10,7 @@ extern "C" {
 #include <libavformat/avformat.h>
 #include <libavutil/avutil.h>
 #include <libavutil/display.h>
+#include <libavutil/hwcontext.h>
 #include <libavutil/imgutils.h>
 #include <libavutil/opt.h>
 #include <libavutil/pixdesc.h>
@@ -51,6 +52,11 @@ struct SwsDeleter {
   }
 };
 
+struct BufferRefDeleter {
+  void operator()(AVBufferRef* b) const noexcept { av_buffer_unref(&b); }
+};
+
+using BufferRefPtr = std::unique_ptr<AVBufferRef, BufferRefDeleter>;
 using InputFormatPtr = std::unique_ptr<AVFormatContext, InputFormatDeleter>;
 using OutputFormatPtr = std::unique_ptr<AVFormatContext, OutputFormatDeleter>;
 using CodecContextPtr = std::unique_ptr<AVCodecContext, CodecContextDeleter>;

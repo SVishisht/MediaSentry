@@ -1,0 +1,115 @@
+{
+  "schema": "mediasentry.fastpath-parity/1",
+  "rule": {
+    "min_label_agreement": 0.99,
+    "max_luma_mean_abs_diff": 0.01
+  },
+  "clips": 98,
+  "frames": 6327,
+  "label_agreement": 1.0,
+  "luma_mean_mean_abs_diff": 0.004473439937830848,
+  "accepted": true,
+  "features": {
+    "laplacian_var": {
+      "mean_abs_diff": 25.28008701571984,
+      "max_abs_diff": 257.1274760617089,
+      "median_rel_diff": 0.008554035352279934
+    },
+    "tenengrad_mean": {
+      "mean_abs_diff": 112.68598103532045,
+      "max_abs_diff": 534.6045953661069,
+      "median_rel_diff": 0.006614794217904656
+    },
+    "luma_mean": {
+      "mean_abs_diff": 0.004473439937830848,
+      "max_abs_diff": 0.005989498229847401,
+      "median_rel_diff": 0.010903593863926567
+    },
+    "luma_std": {
+      "mean_abs_diff": 0.00023947049860734024,
+      "max_abs_diff": 0.0011700222767045826,
+      "median_rel_diff": 0.001852600354737389
+    },
+    "dark_fraction": {
+      "mean_abs_diff": 0.001944480116080993,
+      "max_abs_diff": 0.005381944444444443,
+      "median_rel_diff": 0.04321172248803822
+    },
+    "bright_fraction": {
+      "mean_abs_diff": 0.0007216495552570114,
+      "max_abs_diff": 0.007947048611111063,
+      "median_rel_diff": 0.04086749404538045
+    },
+    "black_fraction": {
+      "mean_abs_diff": 0.0008939449317738792,
+      "max_abs_diff": 0.0354296875,
+      "median_rel_diff": 0.0364842454394695
+    },
+    "clipped_fraction": {
+      "mean_abs_diff": 0.008013008211061939,
+      "max_abs_diff": 0.3581032986111111,
+      "median_rel_diff": 4.0
+    },
+    "edge_density": {
+      "mean_abs_diff": 0.0004040786949229932,
+      "max_abs_diff": 0.009036458333333344,
+      "median_rel_diff": 0.001313772717319909
+    },
+    "entropy": {
+      "mean_abs_diff": 0.12647005491857732,
+      "max_abs_diff": 1.0446327203682255,
+      "median_rel_diff": 0.01699832910121991
+    }
+  },
+  "by_stream_type": {
+    "h264 yuv420p tv bt709": {
+      "clips": 3,
+      "frames": 550,
+      "label_agreement": 1.0,
+      "luma_mean_mean_abs_diff": 4.190805109923504e-06
+    },
+    "h264 yuv420p tv smpte170m": {
+      "clips": 74,
+      "frames": 4717,
+      "label_agreement": 1.0,
+      "luma_mean_mean_abs_diff": 0.004905480110241868
+    },
+    "h264 yuv420p10le tv smpte170m": {
+      "clips": 1,
+      "frames": 10,
+      "label_agreement": 1.0,
+      "luma_mean_mean_abs_diff": 0.005643600217864924
+    },
+    "hevc yuv420p tv smpte170m": {
+      "clips": 1,
+      "frames": 10,
+      "label_agreement": 1.0,
+      "luma_mean_mean_abs_diff": 0.005442095588235285
+    },
+    "mjpeg yuvj420p pc bt470bg": {
+      "clips": 3,
+      "frames": 35,
+      "label_agreement": 1.0,
+      "luma_mean_mean_abs_diff": 0.005307712807345159
+    },
+    "mpeg4 yuv420p tv smpte170m": {
+      "clips": 13,
+      "frames": 970,
+      "label_agreement": 1.0,
+      "luma_mean_mean_abs_diff": 0.004819572257597197
+    },
+    "mpeg4 yuv420p unknown unknown": {
+      "clips": 2,
+      "frames": 25,
+      "label_agreement": 1.0,
+      "luma_mean_mean_abs_diff": 0.005436544117647064
+    },
+    "vp9 yuv420p tv smpte170m": {
+      "clips": 1,
+      "frames": 10,
+      "label_agreement": 1.0,
+      "luma_mean_mean_abs_diff": 0.0054474264705882455
+    }
+  },
+  "first_disagreements": []
+}

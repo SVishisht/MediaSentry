@@ -67,6 +67,9 @@ struct AnalysisResult {
   double wall_seconds = 0.0;
   int threads = 1;
   int decoder_threads = 1;
+  std::string hwaccel_requested = "none";
+  std::string hwaccel_used = "software";  // "software" or the device type that decoded frames
+  std::int64_t hardware_frames = 0;
   int queue_capacity = 0;          // 0 on the single-threaded path
   int pool_size = 1;               // frame buffers that can exist at once
   int pool_high_water = 1;
@@ -91,7 +94,8 @@ struct DecodeOnlyResult {
 // Demux + decode only (no conversion), used by the benchmark as the decode ceiling.
 DecodeOnlyResult decode_only(const std::string& path, int decoder_threads,
                              std::int64_t max_frames = 0,
-                             const std::atomic<bool>* cancel = nullptr);
+                             const std::atomic<bool>* cancel = nullptr,
+                             const std::string& hwaccel = "none");
 
 // Number of frame buffers the threaded pipeline may hold: queue_capacity + threads + 1
 // (queued frames, one per busy worker, one being converted by the decode thread).

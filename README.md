@@ -11,9 +11,11 @@ training data, is generated locally.
 > **Scope.** Userspace multimedia software for macOS and Linux. It was developed, tested and
 > benchmarked on **Linux (Ubuntu 24.04, cloud VM)**. On macOS it has been built and tested
 > only by GitHub Actions (`macos-latest`: macOS 26.7.2, arm64, FFmpeg 9.0.2, OpenCV 5.1.0),
-> where all C++ and Python tests pass; it has **not been run or benchmarked on a personal
-> Mac**. The classifier was trained and evaluated on
-> **synthetic data only**; its accuracy on real camera footage has not been measured.
+> where all C++ and Python tests pass; it has **not yet been run or benchmarked on a personal
+> Mac**. The classifier was trained and evaluated on **synthetic data only**; its accuracy on
+> real camera footage has not been measured. The tooling for both (a Mac benchmark with and
+> without VideoToolbox, and a labelled phone-footage evaluation) is in the repository; the
+> steps are in [docs/REPRODUCING.md](docs/REPRODUCING.md).
 
 ## Features
 
@@ -21,22 +23,28 @@ training data, is generated locally.
   (codec, profile, pixel format, colour range and space, time base, frame rates, duration,
   bitrate, rotation), timestamps from `best_effort_timestamp` with a documented fallback,
   sampling by media time (correct for variable frame rate) or every N frames, one fused
-  `sws_scale` call for pixel-format conversion + scaling with full/limited range handling,
-  90/180/270 rotation applied.
+  `sws_scale` call that converts straight to 8-bit luma at analysis size (full/limited range
+  handled), 90/180/270 rotation applied. Optional VideoToolbox hardware decoding on macOS
+  (`--hwaccel videotoolbox`) with automatic software fallback and a report warning.
 - **Synthetic clip generator** (`mediasentry synth`) that encodes test clips with libavcodec
   and writes ground-truth sidecars: moving, frozen, mixed (frozen + black + blurred + dark +
   overexposed) and static scenarios, optional variable frame rate.
-- **Versioned feature vector `features/v1`**: Laplacian variance, Tenengrad, luma mean and
+- **Versioned feature vector `features/v2`**: Laplacian variance, Tenengrad, luma mean and
   standard deviation, dark / bright / black / clipped fractions, Canny edge density, entropy.
   Known-answer tests on constant frames, checkerboards and ramps.
-- **ML workflow**: reproducible procedural dataset (3,600 images from 180 scenes), features
-  extracted by the C++ code only, scene-grouped split, grouped cross-validation, rule-based
-  baseline, leave-one-family-out and codec round-trip evaluation, JSON model export.
+- **ML workflow**: reproducible procedural dataset (5,400 images from 270 scenes in 9
+  families), features extracted by the C++ code only, scene-grouped split, grouped
+  cross-validation, rule-based baseline, leave-one-family-out, codec round-trip and a
+  pre-registered near-boundary "hard set" evaluation, JSON model export.
+- **Real-footage evaluator** (`scripts/eval_real.sh`): scores the model and the baseline
+  against hand-labelled intervals in your own clips.
 - **Native inference** with a stable softmax; matches scikit-learn within 5.6e-16 on 265 cases.
 - **Multi-threaded, bounded-memory pipeline**: decode thread, bounded queue, worker pool,
   reorder buffer; frame memory bounded by a fixed pool; reports identical for any thread count.
 - **Temporal analysis**: freeze detection with confidence and a static-scene warning, black
   segments, defect segments with hysteresis, evaluated against ground truth.
+- **Static HTML report** (`analyze --html`, `mediasentry html`): summary, timeline of labels,
+  segments and freezes as inline SVG, no scripts or network.
 - **Robust CLI**: documented exit codes, actionable errors for broken input, SIGINT handling
   without partial reports, atomic report writes, sanitizer-clean tests.
 - **Benchmark harness** with per-stage timing, thread scaling, peak RSS and before/after
@@ -54,7 +62,7 @@ flowchart LR
   R --> T[temporal stage<br/>freezes + segments]
   T --> J[report<br/>mediasentry.report/1]
   subgraph worker["each worker"]
-    X[features/v1] --> M[model inference] --> S[64x36 signature]
+    X[features/v2] --> M[model inference] --> S[64x36 signature]
   end
   P[(python: dataset +<br/>training)] -. models/model.json .-> M
 ```
@@ -118,17 +126,18 @@ the report, compare with ground truth). `scripts/demo.sh --keep-model` skips ret
 ## Dataset and training
 
 ```bash
-scripts/train.sh [--scenes 180] [--seed 20261117]
+scripts/train.sh [--scenes 270] [--seed 20261117]
 ```
 
-1. `python -m mediasentry_ml.generate_dataset` renders 180 scenes x 5 classes x 4 variants at
-   640x360 (`data/dataset/`, gitignored).
-2. `mediasentry extract-features` computes `features/v1` with the C++ extractor.
+1. `python -m mediasentry_ml.generate_dataset` renders 270 scenes x 5 classes x 4 variants at
+   640x360 (`data/dataset/`, gitignored), and the pre-registered hard set (`data/dataset_hard/`).
+2. `mediasentry extract-features` computes `features/v2` with the C++ extractor.
 3. `python -m mediasentry_ml.train_model` validates scenes, splits by scene, picks `C` by
    grouped CV on the training split, trains, evaluates, runs the baseline and leave-one-family-
    out, and exports `models/model.json` (validated against `schemas/model.schema.json`).
 4. The held-out images are round-tripped through H.264 CRF 23 and 35
-   (`extract-features --roundtrip-codec libx264`) and re-evaluated without retraining.
+   (`extract-features --roundtrip-codec libx264`) and re-evaluated without retraining; the
+   hard-set test scenes are scored with the same model.
 5. Results: `models/metrics.json`, `models/evaluation.md`; parity fixture
    `tests/fixtures/parity_cases.json`.
 
@@ -144,12 +153,15 @@ mediasentry analyze <video> --model <model.json> --output <report.json>
         [--sample-fps F | --every-n N] [--threads N] [--analysis-long-side PX]
         [--freeze-threshold X] [--min-freeze-seconds S] [--min-freeze-frames K]
         [--config <file.json>] [--no-frames] [--include-path] [--max-frames N] [--quiet]
+        [--html <report.html>] [--hwaccel none|videotoolbox]
+mediasentry html <report.json> --output <report.html>
 mediasentry synth --scenario <moving|frozen|mixed|static> --output <clip> --truth <truth.json>
         [--width W --height H --fps F --duration S --codec C --seed N --vfr]
 mediasentry extract-features --manifest <images.csv> --output <features.csv>
         [--roundtrip-codec C --roundtrip-quality Q]
 mediasentry bench <video> --model <model.json> --output <bench.json>
         [--threads 1,2,4,8] [--repeat N] [--warmup N] [--sample-fps F | --every-n N]
+        [--hwaccel none|videotoolbox]
 ```
 
 Defaults are in [config/default.json](config/default.json); precedence is command line >
@@ -255,6 +267,10 @@ scripts/test.sh             # C++ suite (CTest) + Python suite (pytest)
 scripts/test.sh --asan      # additionally: C++ suite and CLI tests under ASan + UBSan
 ```
 
+```bash
+scripts/lint.sh             # clang-tidy over every tracked C++ file (.clang-tidy; warnings are errors)
+```
+
 No network or hardware is needed once dependencies are installed. Test media is generated by
 `mediasentry synth` at test time; tests for an encoder that the local FFmpeg lacks are reported
 as **Skipped** with the reason.
@@ -264,12 +280,13 @@ Latest results (Ubuntu 24.04 cloud VM; exact commands and output in
 
 | suite | passed | failed | skipped |
 |---|---|---|---|
-| C++, release (`ctest --preset release`) | 109 | 0 | 0 |
-| Python (`pytest`) | 67 | 0 | 0 |
-| C++, asan preset (ASan + UBSan + LSan) | 109 | 0 | 0 |
-| CLI tests against the asan binary | 32 | 0 | 0 |
-| GitHub Actions `ubuntu-24.04` (release + asan) | all | 0 | 0 |
-| GitHub Actions `macos-latest` (C++ + Python) | 109 + 67 | 0 | 0 |
+| C++, release (`ctest --preset release`) | 116 | 0 | 0 |
+| Python (`pytest`) | 69 | 0 | 0 |
+| C++, asan preset (ASan + UBSan + LSan) | 116 | 0 | 0 |
+| CLI tests against the asan binary | 33 | 0 | 0 |
+| clang-tidy (`scripts/lint.sh`, 31 files) | 0 findings | | |
+| GitHub Actions `ubuntu-24.04` (release + asan + clang-tidy) | all | 0 | 0 |
+| GitHub Actions `macos-latest` (C++ + Python) | 116 + 69 | 0 | 0 |
 
 Coverage includes known-answer feature tests, model validation and parity, every encoder in
 the test media matrix (H.264 yuv420p MP4, H.264 10-bit MP4, MPEG-4 Part 2 in MP4 and AVI,
@@ -308,9 +325,11 @@ noise). 4-thread results, stage breakdowns and methodology:
 
 | what | result | source |
 |---|---|---|
-| Classifier, 720 held-out synthetic images | macro-F1 0.9958 (baseline 0.9931) | `models/metrics.json` |
-| Leave-one-family-out, worst family | texture macro-F1 0.7836 | `models/metrics.json` |
-| H.264 CRF 35 round trip | macro-F1 -0.0139 | `models/metrics.json` |
+| Classifier, 1,080 held-out synthetic images | macro-F1 0.9898; the rule baseline ties at 0.9898 | `models/metrics.json` |
+| Pre-registered hard set, 1,080 near-boundary test images | model macro-F1 0.8724 vs baseline 0.8179 | `models/metrics.json` |
+| Leave-one-family-out, worst family | texture macro-F1 0.7614 (usable recall 0.067) | `models/metrics.json` |
+| H.264 CRF 35 round trip | macro-F1 -0.0149 | `models/metrics.json` |
+| Luma fast path vs BGR path, 98 clips / 6,327 frames | label agreement 1.0000 | `models/fastpath_parity.md` |
 | Python/C++ parity | max abs difference 5.551e-16 (265 cases) | `tests/cpp/test_model.cpp` |
 | Freeze intervals, 72 synthetic evaluation clips | precision 1.000, recall 1.000, mean boundary error 0.093 s | `models/temporal_metrics.json` |
 
@@ -318,7 +337,8 @@ noise). 4-thread results, stage breakdowns and methodology:
 
 - **Synthetic data only.** The classifier has never been evaluated on real camera footage. The
   synthetic classes are separable by design, and one scene family (texture) generalizes
-  poorly when held out.
+  poorly when held out (usable texture frames are read as blurry); three candidate features
+  aimed at this were tested and rejected by a pre-registered rule.
 - **Static scenes look frozen.** A still scene and a frozen video are indistinguishable to the
   freeze detector; it reports a candidate with halved confidence and a `static_scene_risk`
   warning.
@@ -328,9 +348,10 @@ noise). 4-thread results, stage breakdowns and methodology:
   interval (0.2 s at the default 5 fps).
 - **Analysis resolution.** The bundled model expects `--analysis-long-side 640`; videos smaller
   than that are upscaled and may read as blurry (a warning is emitted).
-- **Not analyzed:** audio, interlacing, HDR transfer functions. Hardware decoding is not used.
+- **Not analyzed:** audio, interlacing, HDR transfer functions.
 - **macOS** is verified only through GitHub Actions (build + tests on `macos-latest`); no Mac
-  benchmark exists and VideoToolbox hardware decoding is not implemented.
+  benchmark exists yet. VideoToolbox decoding is implemented but has not been measured on a
+  real Mac; the steps to do so are in `docs/REPRODUCING.md`.
 - Per-frame records in the report grow with the number of sampled frames (`--no-frames`
   omits them from the file).
 
@@ -341,10 +362,10 @@ apps/mediasentry/main.cpp     CLI: argument parsing, help, terminal summary, exi
 include/mediasentry/, src/    libmediasentry
   core/                       errors, config, version
   io/                         FFmpeg RAII wrappers, VideoDecoder, VideoEncoder, image I/O
-  analysis/                   features/v1, temporal detector, segmenter, feature table
+  analysis/                   features/v2, temporal detector, segmenter, feature table
   ml/                         model loader and inference
   pipeline/                   bounded queue, frame pool, analysis pipeline, benchmark
-  report/                     report builder, atomic JSON writer
+  report/                     report builder, atomic JSON writer, HTML report
   synth/                      synthetic clip generator
   util/                       timers, peak RSS, system info
 python/mediasentry_ml/        dataset, training, evaluation, export, parity, validators
@@ -353,6 +374,9 @@ config/default.json           documented defaults
 models/                       exported model, metrics, evaluation reports
 tests/cpp/, tests/python/     GoogleTest and pytest suites; tests/fixtures/ parity cases
 bench/results/                benchmark JSON results and summary.md
-scripts/                      setup, build, train, test, bench, demo, eval_temporal
-docs/                         ARCHITECTURE, DATASET, EVALUATION, PERFORMANCE, DECISIONS
+scripts/                      setup, build, train, test, bench, demo, eval_temporal,
+                              eval_real, lint (clang-tidy)
+real/labels.example.json      template for labelling your own clips
+docs/                         ARCHITECTURE, DATASET, EVALUATION, PERFORMANCE, DECISIONS,
+                              PREREGISTRATION_V2, REPRODUCING
 ```

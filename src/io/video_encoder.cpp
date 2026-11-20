@@ -229,8 +229,9 @@ VideoEncoder::~VideoEncoder() {
   if (impl_ && impl_->header_written && !impl_->finished) {
     try {
       finish();
-    } catch (const std::exception&) {
-      // Destructors must not throw; an unfinished file is simply left incomplete.
+    } catch (const std::exception&) {  // NOLINT(bugprone-empty-catch)
+      // Destructors must not throw; an unfinished file is simply left incomplete, and the
+      // caller that skipped finish() has already failed with its own error.
     }
   }
 }

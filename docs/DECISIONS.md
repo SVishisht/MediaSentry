@@ -256,3 +256,74 @@ apt (now `scripts/setup_linux.sh`).
   test so a future failure names the field. Both tests pass on Linux and macOS.
 - A suspected CI hang turned out to be a slow apt mirror (installation stalls of 50-126 s) plus
   a run cancelled early by me; no code change was made for it.
+
+## D21. v2 round: pre-registered before implementation
+
+- Context: three V1 weaknesses (model barely above the rule baseline, `texture` family
+  generalizing poorly, two optimizations without effect) and five planned extensions.
+- Decision: `docs/PREREGISTRATION_V2.md` (commit `6000f9c`) fixed the harder test set, the new
+  scene families, the rule for keeping candidate features and the fast-path acceptance test
+  before any v2 code or number existed.
+- Consequence: the v2 results below follow rules chosen in advance; deviations are listed
+  here and in `docs/EVALUATION.md`.
+
+## D22. All three candidate features rejected
+
+- Evidence (`models/feature_selection.json`, extractor of commit `f7761c0`, training split
+  only): v1 features A = 0.9951, B mean = 0.9575. `fine_detail_ratio`: A +0.0014, B -0.0084;
+  `blockiness`: A -0.0009, B -0.0022; `noise_sigma`: A -0.0016, B -0.0047. The rule needed
+  B +0.002 with A down at most 0.002; none qualifies.
+- Decision: drop all three; `features/v2` keeps the ten v1 features. The candidate code is in
+  git history (`f7761c0`) so the selection can be reproduced.
+- Note: `fine_detail_ratio` was meant to make blur detection less content-dependent. It made
+  within-training leave-one-family-out worse (geometric 0.911 -> 0.852), so the idea did not
+  work in this form.
+
+## D23. Luma fast path accepted; what it computes is narrower than pre-registered
+
+- Evidence (`models/fastpath_parity.json`): 98 clips, 6,327 sampled frames, label agreement
+  1.0000, mean |luma_mean difference| 0.0045 (limits 0.99 and 0.01) -> accepted, now default.
+- Deviation from the pre-registration text: section 4 described the fast path as "the
+  decoder's Y plane". Measured on first frames against FFmpeg's `signalstats` Y average: for a
+  BT.601 (smpte170m) stream the fast path equals the Y plane (0.47304 vs 0.47302); for a BT.709
+  stream `sws_scale` converts to BT.601 luma of the RGB picture, i.e. the same value as the
+  BGR path (0.46691 vs 0.46692; Y plane 0.47394). The acceptance test itself is unaffected.
+- Consequence: the luma source for video changed, so the feature schema is now `features/v2`
+  (same ten features). The codec round-trip evaluation uses the fast path too, so it measures
+  what the analyzer does. Frame buffers are one byte per pixel instead of three.
+
+## D24. VideoToolbox hardware decoding with automatic software fallback
+
+- Decision: `--hwaccel videotoolbox` (analyze, bench; config key `hwaccel`) creates a
+  VideoToolbox device, offers its pixel format through `get_format`, copies hardware frames to
+  system memory with `av_hwframe_transfer_data`, and otherwise falls back to software with a
+  `hwaccel_unavailable: <reason>` warning. Reports record `hwaccel_requested`, `hwaccel_used`
+  and `hardware_frames` under `performance`.
+- Verified here: only the fallback (Linux has no VideoToolbox; `Pipeline.HwaccelFallsBackToSoftwareOrAgreesWithIt`
+  checks identical features after fallback). The hardware path compiles on Linux but is
+  verified only when the same test runs on a Mac, where it requires >= 99% label agreement
+  with software decoding. Steps: `docs/REPRODUCING.md` A4-A5.
+
+## D25. HTML report is static
+
+- Decision: `mediasentry html` and `analyze --html` render the JSON report into one HTML file
+  with inline CSS and SVG, no scripts and no external resources; every report string is
+  HTML-escaped (`Html.HostileFileNameIsEscaped`). Interactivity is limited to SVG tooltips.
+
+## D26. clang-tidy configuration
+
+- Decision: `.clang-tidy` enables bugprone-*, clang-analyzer-*, performance-* and a few
+  modernize/misc/readability checks, warnings as errors. Disabled: easily-swappable-parameters,
+  performance-enum-size, performance-inefficient-string-concatenation (reasons in the file).
+- The first run found 29 issues: real cleanups (useless `std::move` of trivially copyable
+  records, missing `reserve`, by-value `exception_ptr`, `std::endl`, unused aliases, int
+  multiplications widened to 64 bits) were fixed; two intentional patterns carry a `NOLINT`
+  with a reason (adjacent string literals in the limitations list, the no-throw destructor's
+  empty catch); two false positives were removed by restructuring (repeated "unknown" branches,
+  an optional read after `ASSERT_TRUE`). Result: 0 findings in 31 files (`scripts/lint.sh`).
+
+## D27. Intermediate commit
+
+- `f7761c0` (13-feature candidate build) was committed only to make the feature selection
+  reproducible; its tests would not pass against the V1 model. It was pushed together with the
+  following commits, so CI ran only on the final head.

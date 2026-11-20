@@ -182,6 +182,7 @@ int Model::class_index(const std::string& name) const {
 
 std::vector<std::string> Model::transforms() const {
   std::vector<std::string> out;
+  out.reserve(log1p_.size());
   for (bool b : log1p_) out.emplace_back(b ? "log1p" : "identity");
   return out;
 }

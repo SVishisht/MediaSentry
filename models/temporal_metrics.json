@@ -300,7 +300,7 @@
       "clips": 12,
       "static_scene_risk": 12,
       "freeze_intervals": 12,
-      "max_confidence": 0.4384610443361274
+      "max_confidence": 0.4419661540071145
     }
   },
   "tuning_set_metrics": {
@@ -514,7 +514,7 @@
       "clips": 12,
       "static_scene_risk": 12,
       "freeze_intervals": 12,
-      "max_confidence": 0.43808601202565145
+      "max_confidence": 0.4414084136479451
     }
   },
   "tuning_difference_statistics": {
@@ -529,23 +529,23 @@
       "pairs": 346,
       "min": 0.0,
       "median": 0.0,
-      "p90": 0.0008629493464052287,
-      "max": 0.0015097358387799564
+      "p90": 0.0008169934640522876,
+      "max": 0.0014314406318082788
     },
     "moving content": {
       "pairs": 2172,
-      "min": 0.0076627178649237475,
-      "median": 0.04785539215686275,
-      "p90": 0.060263480392156864,
-      "max": 0.4985719635076253
+      "min": 0.007461873638344226,
+      "median": 0.04789624183006536,
+      "p90": 0.06023114106753813,
+      "max": 0.49812091503267975
     },
     "static scene": {
       "pairs": 708,
       "min": 0.0,
-      "median": 0.00014467592592592592,
-      "p90": 0.001290168845315904,
-      "max": 0.0017735566448801744
+      "median": 0.00013786764705882353,
+      "p90": 0.001235702614379085,
+      "max": 0.0017378131808278867
     }
   },
-  "threshold_note": "`freeze_threshold` = 0.003 lies between the largest difference inside a frozen interval (0.00151) and the smallest difference of moving content (0.00766) on the tuning clips. `static_scene_threshold` = 0.006 lies between the largest static-scene difference (0.00177) and the smallest moving-content difference."
+  "threshold_note": "`freeze_threshold` = 0.003 lies between the largest difference inside a frozen interval (0.00143) and the smallest difference of moving content (0.00746) on the tuning clips. `static_scene_threshold` = 0.006 lies between the largest static-scene difference (0.00174) and the smallest moving-content difference."
 }

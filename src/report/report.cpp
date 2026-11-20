@@ -109,6 +109,8 @@ std::string sanitize_utf8(const std::string& text) {
 }
 
 const std::vector<std::string>& report_limitations() {
+  // Adjacent string literals below are intentional line continuations.
+  // NOLINTBEGIN(bugprone-suspicious-missing-comma)
   static const std::vector<std::string> kLimitations = {
       "The classifier was trained on synthetic, procedurally generated images only; its "
       "accuracy on real camera footage has not been measured.",
@@ -122,6 +124,7 @@ const std::vector<std::string>& report_limitations() {
       "softness added by upscaling small videos, affects the sharpness features.",
       "Audio streams, interlacing and HDR transfer functions are not analyzed.",
   };
+  // NOLINTEND(bugprone-suspicious-missing-comma)
   return kLimitations;
 }
 
@@ -268,6 +271,9 @@ nlohmann::ordered_json build_report(const AnalysisResult& r, const AnalysisConfi
     nlohmann::ordered_json p;
     p["threads"] = r.threads;
     p["decoder_threads"] = r.decoder_threads;
+    p["hwaccel_requested"] = r.hwaccel_requested;
+    p["hwaccel_used"] = r.hwaccel_used;
+    p["hardware_frames"] = r.hardware_frames;
     p["opencv_threads"] = r.opencv_threads;
     p["queue_capacity"] = r.queue_capacity;
     p["queue_high_water"] = r.queue_high_water;

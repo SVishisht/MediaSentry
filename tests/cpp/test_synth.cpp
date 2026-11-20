@@ -13,7 +13,6 @@
 #include "test_support.hpp"
 
 using namespace mediasentry;
-namespace fs = std::filesystem;
 
 namespace {
 

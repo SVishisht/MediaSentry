@@ -132,6 +132,24 @@ def render_report(metrics: dict) -> str:
                 for f, v in metrics["leave_one_family_out"].items()]),
         "",
     ]
+    if metrics.get("hard_set"):
+        h = metrics["hard_set"]
+        lines += [
+            "## Hard set (pre-registered, evaluation only)",
+            "",
+            f"Severities outside the training ranges, on the correct side of every class boundary "
+            f"({h['definition']}); {h['model']['n_samples']} images from the {h['n_scenes']} test-split scenes. "
+            "Nothing was trained, tuned or re-thresholded on this set.",
+            "",
+            _table(["", "accuracy", "macro-F1", "weighted-F1"],
+                   [["logistic regression", f"{h['model']['accuracy']:.4f}", f"{h['model']['macro_f1']:.4f}", f"{h['model']['weighted_f1']:.4f}"],
+                    ["rule-based baseline", f"{h['baseline']['accuracy']:.4f}", f"{h['baseline']['macro_f1']:.4f}", f"{h['baseline']['weighted_f1']:.4f}"]]),
+            "",
+            f"Model minus baseline: macro-F1 {h['model_minus_baseline_macro_f1']:+.4f}, accuracy {h['model_minus_baseline_accuracy']:+.4f}.",
+            "",
+            "### Hard set: logistic regression", "", _metrics_table(h["model"]), "", _confusion_table(h["model"]), "",
+            "### Hard set: rule-based baseline", "", _metrics_table(h["baseline"]), "", _confusion_table(h["baseline"]), "",
+        ]
     if metrics["codec_robustness"]:
         lines += [
             "## Codec robustness",
@@ -157,6 +175,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", required=True)
     parser.add_argument("--roundtrip", action="append", default=[], metavar="NAME=CSV",
                         help="features of the test split after a codec round trip (repeatable)")
+    parser.add_argument("--hard-features", default=None,
+                        help="features of the pre-registered hard set (docs/PREREGISTRATION_V2.md); "
+                             "only scenes of the test split are evaluated")
     parser.add_argument("--metrics-out", required=True)
     parser.add_argument("--report-out", required=True)
     args = parser.parse_args(argv)
@@ -203,6 +224,19 @@ def main(argv: list[str] | None = None) -> int:
                 k: m["per_class"][k]["recall"] - test_metrics["per_class"][k]["recall"] for k in CLASSES},
         }
 
+    hard = None
+    if args.hard_features:
+        ht = load_feature_table(args.hard_features)
+        ht = ht.subset(np.array([s in test_scenes for s in ht.scene_ids]))
+        if len(ht) == 0:
+            raise SystemExit(f"{args.hard_features}: no rows from test-split scenes")
+        hm = compute_metrics(ht.labels, predict_labels(model, ht.X))
+        hb = compute_metrics(ht.labels, baseline_rules.predict(ht.X, thresholds))
+        hard = {"definition": "docs/PREREGISTRATION_V2.md section 1",
+                "n_scenes": len(set(ht.scene_ids)), "model": hm, "baseline": hb,
+                "model_minus_baseline_macro_f1": hm["macro_f1"] - hb["macro_f1"],
+                "model_minus_baseline_accuracy": hm["accuracy"] - hb["accuracy"]}
+
     metrics = {
         "synthetic_data": True,
         "note": "All images are procedurally generated; results do not predict performance on real camera footage.",
@@ -232,6 +266,7 @@ def main(argv: list[str] | None = None) -> int:
         "model_beats_baseline": bool(test_metrics["macro_f1"] > baseline_test["macro_f1"]),
         "leave_one_family_out": lofo,
         "codec_robustness": codec,
+        "hard_set": hard,
     }
     write_json(args.metrics_out, metrics)
     Path(args.report_out).write_text(render_report(metrics) + "\n")
@@ -239,6 +274,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"baseline: accuracy={baseline_test['accuracy']:.4f} macro-F1={baseline_test['macro_f1']:.4f}")
     for family, v in lofo.items():
         print(f"leave-one-family-out {family}: macro-F1={v['macro_f1']:.4f}")
+    if hard:
+        print(f"hard set: n={hard['model']['n_samples']} model macro-F1={hard['model']['macro_f1']:.4f} "
+              f"baseline macro-F1={hard['baseline']['macro_f1']:.4f}")
     for name, v in codec.items():
         print(f"codec {name}: macro-F1={v['metrics']['macro_f1']:.4f} (delta {v['delta_macro_f1']:+.4f})")
     print(f"wrote {args.metrics_out} and {args.report_out}")

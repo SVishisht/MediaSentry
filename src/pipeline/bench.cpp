@@ -98,7 +98,8 @@ nlohmann::ordered_json run_bench_configuration(const BenchOptions& options, int 
   // Peak RSS of the analysis runs, read before the decode-only passes.
   const std::int64_t rss = peak_rss_bytes();
   for (int i = 0; i < options.warmup + options.repeat; ++i) {
-    const DecodeOnlyResult d = decode_only(options.video, threads, config.max_frames, cancel);
+    const DecodeOnlyResult d =
+        decode_only(options.video, threads, config.max_frames, cancel, config.hwaccel);
     if (i < options.warmup) continue;
     decode_fps.push_back(static_cast<double>(d.decoded_frames) / d.wall_seconds);
   }
@@ -106,6 +107,8 @@ nlohmann::ordered_json run_bench_configuration(const BenchOptions& options, int 
   j["threads"] = threads;
   j["decoder_threads"] = threads;
   j["opencv_threads"] = last.opencv_threads;
+  j["hwaccel_requested"] = config.hwaccel;
+  j["hwaccel_used"] = last.hwaccel_used;
   j["decoded_frames"] = decoded;
   j["sampled_frames"] = sampled;
   j["analyzed_duration_seconds"] = last.analyzed_duration_seconds;
@@ -148,6 +151,7 @@ std::string run_child(const std::vector<std::string>& argv) {
     close(fds[0]);
     close(fds[1]);
     std::vector<char*> args;
+    args.reserve(argv.size() + 1);
     for (const std::string& a : argv) args.push_back(const_cast<char*>(a.c_str()));
     args.push_back(nullptr);
     execv(argv[0].c_str(), args.data());
@@ -159,8 +163,7 @@ std::string run_child(const std::vector<std::string>& argv) {
   for (;;) {
     const ssize_t n = read(fds[0], buf, sizeof(buf));
     if (n > 0) out.append(buf, static_cast<std::size_t>(n));
-    else if (n == 0) break;
-    else if (errno != EINTR) break;
+    else if (n == 0 || errno != EINTR) break;  // end of output, or a real read error
   }
   close(fds[0]);
   int status = 0;
@@ -245,6 +248,10 @@ nlohmann::ordered_json run_bench(const BenchOptions& options, const std::string&
     if (options.config.max_frames > 0) {
       argv.push_back("--max-frames");
       argv.push_back(std::to_string(options.config.max_frames));
+    }
+    if (options.config.hwaccel != "none") {
+      argv.push_back("--hwaccel");
+      argv.push_back(options.config.hwaccel);
     }
     for (const std::string& t : options.tuning_args) {
       argv.push_back("--tuning");

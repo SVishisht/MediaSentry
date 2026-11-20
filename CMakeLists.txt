@@ -57,6 +57,7 @@ set(MEDIASENTRY_SOURCES
   src/pipeline/pipeline.cpp
   src/pipeline/bench.cpp
   src/report/report.cpp
+  src/report/html_report.cpp
   src/util/memory_usage.cpp
   src/util/system_info.cpp
 )
@@ -95,6 +96,7 @@ if(MEDIASENTRY_BUILD_TESTS)
     tests/cpp/test_temporal.cpp
     tests/cpp/test_pipeline.cpp
     tests/cpp/test_report.cpp
+    tests/cpp/test_html.cpp
     tests/cpp/test_robustness.cpp
   )
   target_link_libraries(mediasentry_tests PRIVATE mediasentry GTest::gtest GTest::gtest_main)

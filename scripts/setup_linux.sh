@@ -8,7 +8,7 @@ sudo apt-get update
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
   build-essential cmake ninja-build pkg-config ffmpeg \
   libavformat-dev libavcodec-dev libavutil-dev libswscale-dev \
-  libopencv-dev nlohmann-json3-dev libgtest-dev python3-venv
+  libopencv-dev nlohmann-json3-dev libgtest-dev python3-venv clang-tidy
 
 PYTHON="${PYTHON:-python3}"
 if [ ! -d .venv ]; then

@@ -16,7 +16,8 @@
     "decoder_threads": "libavcodec decoder threads; 0 = same as threads.",
     "queue_capacity": "Capacity of the bounded queue between the decode thread and the workers.",
     "include_frames": "Write per-frame records into the report.",
-    "include_path": "Write the full input path into the report instead of only the file name."
+    "include_path": "Write the full input path into the report instead of only the file name.",
+    "hwaccel": "Hardware decoding: 'none' or 'videotoolbox' (macOS). Falls back to software decoding when unavailable; reported under performance."
   },
   "sample_fps": 5.0,
   "every_n": 0,
@@ -33,5 +34,6 @@
   "decoder_threads": 0,
   "queue_capacity": 8,
   "include_frames": true,
-  "include_path": false
+  "include_path": false,
+  "hwaccel": "none"
 }

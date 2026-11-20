@@ -43,8 +43,8 @@ Normalized mean absolute difference between consecutive sampled 64x36 luma signa
 | context | pairs | min | median | p90 | max |
 |---|---|---|---|---|---|
 | inside black interval | 86 | 0.00000 | 0.00000 | 0.00000 | 0.00000 |
-| inside frozen interval | 346 | 0.00000 | 0.00000 | 0.00086 | 0.00151 |
-| moving content | 2172 | 0.00766 | 0.04786 | 0.06026 | 0.49857 |
-| static scene | 708 | 0.00000 | 0.00014 | 0.00129 | 0.00177 |
+| inside frozen interval | 346 | 0.00000 | 0.00000 | 0.00082 | 0.00143 |
+| moving content | 2172 | 0.00746 | 0.04790 | 0.06023 | 0.49812 |
+| static scene | 708 | 0.00000 | 0.00014 | 0.00124 | 0.00174 |
 
-`freeze_threshold` = 0.003 lies between the largest difference inside a frozen interval (0.00151) and the smallest difference of moving content (0.00766) on the tuning clips. `static_scene_threshold` = 0.006 lies between the largest static-scene difference (0.00177) and the smallest moving-content difference.
+`freeze_threshold` = 0.003 lies between the largest difference inside a frozen interval (0.00143) and the smallest difference of moving content (0.00746) on the tuning clips. `static_scene_threshold` = 0.006 lies between the largest static-scene difference (0.00174) and the smallest moving-content difference.

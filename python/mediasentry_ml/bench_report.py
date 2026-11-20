@@ -18,6 +18,8 @@ OPTIMIZATIONS = [
     ("opt_sampled_only", "Convert only sampled frames vs convert every decoded frame", "5 fps sampling, 1 thread"),
     ("opt_frame_pool", "Frame-buffer pool vs one allocation per sampled frame", "every frame, 2 threads"),
     ("opt_opencv_threads", "OpenCV internal threads limited to 1 vs left at default", "every frame, 2 threads"),
+    ("opt_luma_fast_path", "Luma fast path (sws_scale writes grey) vs YUV -> BGR -> grey", "every frame, 1 thread"),
+    ("opt_hwaccel", "VideoToolbox hardware decoding vs software decoding (macOS only)", "every frame, 1 thread"),
 ]
 
 
@@ -73,6 +75,9 @@ def optimization_rows(results: Path) -> list[str]:
             continue
         a, b = off["configurations"][0], on["configurations"][0]
         change = (b["processing_fps"]["median"] / a["processing_fps"]["median"] - 1.0) * 100.0
+        if b.get("hwaccel_requested", "none") != "none":
+            # Say which decoder really ran: a silent software fallback must not look like a result.
+            setup = f"{setup}; decoder used: {b.get('hwaccel_used', 'unknown')}"
         lines.append(f"| {title} | {setup} | {spread(a['processing_fps'])} | {spread(b['processing_fps'])} | "
                      f"{change:+.1f}% | {a['wall_seconds']['median']:.3f} | {b['wall_seconds']['median']:.3f} | "
                      f"{a['peak_rss_bytes'] / MIB:.1f} | {b['peak_rss_bytes'] / MIB:.1f} |")

@@ -4,24 +4,27 @@
 > transformations. Nothing is downloaded and no real camera footage is used. Results on this
 > data do not predict performance on real footage.
 
-Generator: `python/mediasentry_ml/generate_dataset.py` (generator version `dataset/1`).
+Generator: `python/mediasentry_ml/generate_dataset.py` (generator version `dataset/2`).
 Command used for the committed model (`scripts/train.sh`):
 
 ```bash
-python -m mediasentry_ml.generate_dataset --out data/dataset --scenes 180 --seed 20261117
+python -m mediasentry_ml.generate_dataset --out data/dataset --scenes 270 --seed 20261117
 mediasentry extract-features --manifest data/dataset/manifest.csv --output data/features.csv
+# pre-registered hard set (test scenes only are scored; see below)
+python -m mediasentry_ml.generate_dataset --out data/dataset_hard --scenes 270 --seed 20261117 --hard
+mediasentry extract-features --manifest data/dataset_hard/manifest.csv --output data/features_hard.csv
 ```
 
 ## Size and balance
 
 | item | value (from `models/metrics.json`) |
 |---|---|
-| Source scenes | 180 (30 per family), 0 dropped by the validity check |
-| Images | 3600 = 180 scenes x 5 classes x 4 variants, 640x360 |
-| Per class | 720 (`usable`, `blurry`, `underexposed`, `overexposed`, `black_frame`) |
-| Train split | 144 scenes, 2880 images, 576 per class |
-| Test split | 36 scenes, 720 images, 144 per class |
-| Feature table hash | sha256 `91c74dd3...` (`dataset.features_sha256`; the model version embeds its first 12 hex digits) |
+| Source scenes | 270 (30 per family, 9 families), 0 dropped by the validity check |
+| Images | 5400 = 270 scenes x 5 classes x 4 variants, 640x360 |
+| Per class | 1080 (`usable`, `blurry`, `underexposed`, `overexposed`, `black_frame`) |
+| Train split | 216 scenes, 4320 images, 864 per class |
+| Test split | 54 scenes, 1080 images, 216 per class |
+| Feature table hash | sha256 `b2383c5e2efc...` (`dataset.features_sha256`; the model version embeds its first 12 hex digits) |
 
 Each image has exactly one label. Compound defects (for example blurry and dark at once) are out
 of scope for V1.
@@ -39,6 +42,9 @@ Scenes are rendered at the analysis resolution (640x360) so that scale-dependent
 | `texture` | band-limited multi-octave noise with a fine octave of 2-4 px |
 | `shapes` | 40-89 overlapping filled and outlined rectangles, circles and ellipses, plus fine details and light noise |
 | `natural` | landscape-like layers: sky gradient with clouds, mountain ridges, textured ground, trees, fences and wires |
+| `urban` (v2) | building facades with window grids, signs and a sky band |
+| `indoor` (v2) | two walls and a floor with soft light falloff, furniture blocks and framed pictures |
+| `foliage` (v2) | dense organic strokes and leaf-like ellipses over a green-brown base |
 
 Every clean scene is then normalized: if its luma standard deviation is below 0.12 it is
 stretched to 0.12, and its mean luma is scaled to a seeded target in [0.42, 0.56].
@@ -69,6 +75,25 @@ Labels come from the generation parameters, never from feature values. Each defe
   (0.02 + 4/255 + 3 x 1.2/255, about 0.050) is below the darkest underexposed *mean* (0.06)
   by more than 0.01.
 
+## Hard set (`--hard`, pre-registered in `docs/PREREGISTRATION_V2.md`)
+
+The normal ranges leave wide gaps between classes, so both the model and the rule baseline
+score about 0.99. The hard set narrows those gaps. Its ranges were committed (`6000f9c`) before
+any hard-set image was generated or scored. It uses the same scenes as the normal set (same
+seed) with a separate random stream for the degradations, and only the 54 *test* scenes are
+scored, so no training scene is ever evaluated.
+
+| class | hard-set range |
+|---|---|
+| `usable` | gain [0.85, 0.90) or (1.10, 1.15]; gamma [0.88, 0.92) or (1.08, 1.12]; Gaussian sigma [0.45, 0.60] |
+| `blurry` | Gaussian sigma [1, 2); box {3, 5}; motion length [5, 9] |
+| `underexposed` | target mean luma (0.20, 0.28] |
+| `overexposed` | gain [1.6, 2.2), offset [0, 0.05) |
+| `black_frame` | gain [0.02, 0.035], offset [4/255, 6/255] |
+
+These ranges sit between the normal ranges, so the severity-gap guarantees below do not hold
+for the hard set. That is the point: it measures behaviour near the class boundaries.
+
 ## Nuisance augmentations (all classes)
 
 - Gaussian sensor noise: sigma [0, 2.5/255] (black frames: [0, 1.2/255]).
@@ -86,7 +111,7 @@ After C++ feature extraction, the `usable` images of every scene are checked
 - `luma_mean` in [0.30, 0.70] (mid-range exposure).
 
 A scene failing either bound is dropped with all of its images. For the committed model, 0 of
-180 scenes were dropped. `test_scene_validity_check_flags_bad_scenes` checks that a flat, dark
+270 scenes were dropped. `test_scene_validity_check_flags_bad_scenes` checks that a flat, dark
 scene would be flagged.
 
 ## Records and reproducibility
@@ -102,20 +127,20 @@ gitignored; `scripts/train.sh` recreates it.
 
 Python never computes features. `mediasentry extract-features` loads each image with
 `cv::imread`, applies the same scaling as the video path and the same `FeatureExtractor`, keeps
-the manifest columns and appends the 10 `features/v1` columns. This is the single source of
+the manifest columns and appends the 10 `features/v2` columns. This is the single source of
 truth that prevents train/inference skew.
 
 ## Grouped split (no leakage)
 
 - Unit of splitting: the source scene. All 20 images derived from a scene are in the same split.
 - Per scene family, a seeded shuffle (seed 20261117) sends round(20%) of the scenes to test:
-  6 test scenes per family, 36 in total.
+  6 test scenes per family, 54 in total.
 - `test_split_has_no_scene_leakage_and_covers_all_classes` asserts that train and test scenes
   are disjoint and that every class appears in both splits;
   `test_prepare_split_rejects_leakage_by_construction` checks the same on the split function.
 - Hyperparameters (the regularization `C`) are chosen with `StratifiedGroupKFold(n_splits=5)`
   grouped by `scene_id` on the training split only.
-- Leave-one-scene-family-out evaluation retrains on five families and tests on the sixth.
+- Leave-one-scene-family-out evaluation retrains on eight families and tests on the ninth.
 
 ## Limitations
 
@@ -125,4 +150,5 @@ truth that prevents train/inference skew.
   subject on a sharp background) are not represented.
 - One label per image; compound defects are not modelled.
 - Exposure thresholds and severity gaps make the classes cleanly separable by design, which is
-  why both the model and the rule-based baseline score above 0.99 on the held-out split.
+  why both the model and the rule-based baseline score about 0.99 on the held-out split. The
+  hard set above exists to measure behaviour where the classes are close.

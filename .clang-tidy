@@ -1,0 +1,34 @@
+# clang-tidy configuration for MediaSentry (run with scripts/lint.sh).
+# Every enabled check must pass with zero findings; WarningsAsErrors makes any finding fail.
+# Disabled on purpose (listed last: later entries override earlier ones):
+#   bugprone-easily-swappable-parameters  - flags most multi-parameter functions; no signal here
+#   performance-enum-size                 - shrinking enum base types buys nothing for this code
+#   performance-inefficient-string-concatenation
+#                                         - only hits error-message building on cold paths
+Checks: >
+  -*,
+  bugprone-*,
+  clang-analyzer-*,
+  performance-*,
+  modernize-use-nullptr,
+  modernize-use-override,
+  modernize-use-equals-default,
+  modernize-use-equals-delete,
+  modernize-redundant-void-arg,
+  misc-definitions-in-headers,
+  misc-redundant-expression,
+  misc-misplaced-const,
+  misc-unused-using-decls,
+  misc-unused-alias-decls,
+  readability-container-size-empty,
+  readability-redundant-string-cstr,
+  readability-inconsistent-declaration-parameter-name,
+  readability-misleading-indentation,
+  readability-delete-null-pointer,
+  readability-redundant-smartptr-get,
+  -bugprone-easily-swappable-parameters,
+  -performance-enum-size,
+  -performance-inefficient-string-concatenation
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*/(include/mediasentry|src|apps|tests/cpp)/.*'
+FormatStyle: none

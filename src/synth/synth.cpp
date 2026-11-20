@@ -120,8 +120,8 @@ Timeline make_timeline(const std::string& scenario, std::int64_t frames, int fps
     const std::int64_t slot = frames / count;
     for (int k = 0; k < count; ++k) {
       const std::int64_t slot_start = k * slot;
-      const std::int64_t max_len = std::min<std::int64_t>(3 * fps, slot / 2);
-      const std::int64_t min_len = std::min<std::int64_t>(3 * fps / 2, max_len);
+      const std::int64_t max_len = std::min<std::int64_t>(std::int64_t{3} * fps, slot / 2);
+      const std::int64_t min_len = std::min<std::int64_t>(std::int64_t{3} * fps / 2, max_len);
       const std::int64_t len = irand(rng, min_len, max_len);
       const std::int64_t lo = slot_start + slot / 4;
       const std::int64_t hi = slot_start + slot - len - slot / 10;
@@ -136,7 +136,7 @@ Timeline make_timeline(const std::string& scenario, std::int64_t frames, int fps
     for (std::size_t k = 0; k < types.size(); ++k) {
       const std::int64_t slot_start = static_cast<std::int64_t>(k) * slot;
       const std::int64_t len = std::min<std::int64_t>(
-          4 * fps, irand(rng, slot * 35 / 100, slot * 50 / 100));
+          std::int64_t{4} * fps, irand(rng, slot * 35 / 100, slot * 50 / 100));
       const std::int64_t start = slot_start + irand(rng, slot * 25 / 100, slot * 45 / 100);
       tl.intervals.push_back(TruthInterval{types[k], start, start + len, 0.0, 0.0});
     }

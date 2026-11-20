@@ -22,7 +22,7 @@ TEST(Error, ExitCodesMatchDocumentation) {
 }
 
 TEST(Version, SchemaStrings) {
-  EXPECT_STREQ(kFeatureSchemaVersion, "features/v1");
+  EXPECT_STREQ(kFeatureSchemaVersion, "features/v2");
   EXPECT_STREQ(kModelSchemaVersion, "mediasentry.model/1");
   EXPECT_STREQ(kReportSchemaVersion, "mediasentry.report/1");
   EXPECT_FALSE(ffmpeg_versions().empty());
@@ -46,11 +46,13 @@ TEST(Config, DefaultsAreValidAndMatchDefaultJson) {
   from_file.queue_capacity = 99;
   from_file.include_frames = false;
   from_file.include_path = true;
+  from_file.hwaccel = "videotoolbox";
   load_config_file(std::string(MEDIASENTRY_SOURCE_DIR) + "/config/default.json", from_file);
   EXPECT_EQ(from_file.to_json(), defaults.to_json());
   EXPECT_EQ(from_file.threads, defaults.threads);
   EXPECT_EQ(from_file.decoder_threads, defaults.decoder_threads);
   EXPECT_EQ(from_file.queue_capacity, defaults.queue_capacity);
+  EXPECT_EQ(from_file.hwaccel, defaults.hwaccel);
 }
 
 TEST(Config, RejectsUnknownKeysAndBadTypes) {
@@ -62,7 +64,7 @@ TEST(Config, RejectsUnknownKeysAndBadTypes) {
 }
 
 TEST(Config, ValidateRejectsOutOfRangeValues) {
-  auto expect_usage = [](AnalysisConfig cfg) {
+  auto expect_usage = [](const AnalysisConfig& cfg) {
     try {
       cfg.validate();
       FAIL() << "expected a usage error";

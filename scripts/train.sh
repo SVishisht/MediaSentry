@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-SCENES=180
+SCENES=270
 SEED=20261117
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -24,11 +24,13 @@ PY="${PYTHON:-.venv/bin/python}"
 export PYTHONPATH="$PWD/python"
 mkdir -p data models
 
-echo "== [1/6] generate synthetic dataset ($SCENES scenes, seed $SEED)"
+echo "== [1/6] generate synthetic dataset ($SCENES scenes, seed $SEED) and the hard set"
 "$PY" -m mediasentry_ml.generate_dataset --out data/dataset --scenes "$SCENES" --seed "$SEED"
+"$PY" -m mediasentry_ml.generate_dataset --out data/dataset_hard --scenes "$SCENES" --seed "$SEED" --hard --quiet
 
 echo "== [2/6] extract features with the C++ extractor"
 "$BIN" extract-features --manifest data/dataset/manifest.csv --output data/features.csv
+"$BIN" extract-features --manifest data/dataset_hard/manifest.csv --output data/features_hard.csv
 
 echo "== [3/6] train and export the model"
 "$PY" -m mediasentry_ml.train_model --features data/features.csv --dataset-dir data/dataset \
@@ -55,7 +57,7 @@ fi
 
 echo "== [5/6] evaluate"
 "$PY" -m mediasentry_ml.evaluate_model --features data/features.csv --split data/split.json \
-  --model models/model.json "${ROUNDTRIP_ARGS[@]}" \
+  --model models/model.json "${ROUNDTRIP_ARGS[@]}" --hard-features data/features_hard.csv \
   --metrics-out models/metrics.json --report-out models/evaluation.md
 
 echo "== [6/6] parity fixture for the C++ inference test"

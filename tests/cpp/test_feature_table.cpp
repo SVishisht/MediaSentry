@@ -91,7 +91,7 @@ TEST(ExtractFeatures, PreservesManifestColumnsAndAppendsFeaturesInSchemaOrder) {
   EXPECT_EQ(t.cell(0, "family"), "shapes, mixed");  // quoted field survives
   EXPECT_EQ(t.cell(2, "label"), "underexposed");
   EXPECT_EQ(t.cell(3, "seed"), "103");
-  EXPECT_EQ(t.cell(1, "feature_schema"), "features/v1");
+  EXPECT_EQ(t.cell(1, "feature_schema"), "features/v2");
 
   // Values equal a direct FeatureExtractor call bit-for-bit (%.17g round-trips doubles).
   FeatureExtractor fx;

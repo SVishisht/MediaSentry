@@ -151,7 +151,7 @@ TEST(Segmenter, MergesAcrossShortGapsAndDropsShortSegments) {
   std::vector<char> member(n, 0);
   for (int i = 0; i < n; ++i) {
     ts[static_cast<std::size_t>(i)] = i * 0.2;
-    idx[static_cast<std::size_t>(i)] = i * 6;
+    idx[static_cast<std::size_t>(i)] = std::int64_t{i} * 6;
   }
   // members: 2,3,4, gap at 5, 6,7 -> one segment 2..7 ; lone 12 -> dropped ; 15,16 -> 0.2 s dropped
   for (int i : {2, 3, 4, 6, 7, 12, 15, 16}) member[static_cast<std::size_t>(i)] = 1;

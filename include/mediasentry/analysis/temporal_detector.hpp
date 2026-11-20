@@ -16,7 +16,8 @@ namespace mediasentry {
 
 inline constexpr int kSignatureWidth = 64;
 inline constexpr int kSignatureHeight = 36;
-using Signature = std::array<std::uint8_t, kSignatureWidth * kSignatureHeight>;
+using Signature =
+    std::array<std::uint8_t, static_cast<std::size_t>(kSignatureWidth) * kSignatureHeight>;
 
 // Area-downscales an 8-bit luma image to the signature size. `scratch` is reused between calls.
 void compute_signature(const cv::Mat& gray, Signature& out, cv::Mat& scratch);

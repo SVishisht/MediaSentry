@@ -27,12 +27,11 @@ FEATURE_NAMES = [
     "clipped_fraction",
     "edge_density",
     "entropy",
-    # added in features/v2 (docs/PREREGISTRATION_V2.md)
-    "fine_detail_ratio",
-    "blockiness",
-    "noise_sigma",
 ]
 V1_FEATURE_COUNT = 10
+# Candidates evaluated for v2 and rejected by the pre-registered rule (training split only):
+# fine_detail_ratio, blockiness, noise_sigma. Numbers: models/feature_selection.json; the
+# extractor that computed them is in commit f7761c0.
 
 # Monotonic transforms applied before scaling; recorded in the model JSON and re-applied by
 # the C++ inference code.

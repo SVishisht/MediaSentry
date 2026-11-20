@@ -1,4 +1,7 @@
-// Per-frame feature vector, schema "features/v2" (v1 = the first ten features).
+// Per-frame feature vector, schema "features/v2".
+// v2 has the same ten features as v1; what changed is the luma source for video: sws_scale
+// writes 8-bit grey directly (the luma fast path) instead of YUV -> BGR -> cv::cvtColor. Still
+// images (the training set) are converted with cv::cvtColor (BT.601 weights) as before.
 //
 // This is the single feature implementation in the project: the video pipeline and the
 // training-set extraction (`mediasentry extract-features`) both call FeatureExtractor, and the
@@ -12,7 +15,7 @@
 
 namespace mediasentry {
 
-inline constexpr int kFeatureCount = 13;
+inline constexpr int kFeatureCount = 10;
 
 enum FeatureIndex : int {
   kLaplacianVar = 0,   // variance of the 4-neighbour Laplacian of luma (interior pixels)
@@ -25,10 +28,6 @@ enum FeatureIndex : int {
   kClippedFraction = 7,// fraction of pixels with luma exactly 0 or 255
   kEdgeDensity = 8,    // fraction of Canny edge pixels
   kEntropy = 9,        // Shannon entropy of the 256-bin luma histogram, bits
-  // ---- added in features/v2 ----
-  kFineDetailRatio = 10,  // L_full / (L_full + L_half), L = Laplacian variance (0 if flat)
-  kBlockiness = 11,       // (D_boundary + 1) / (D_inside + 1) on the 8-pixel grid
-  kNoiseSigma = 12,       // Immerkaer noise estimate / 255
 };
 
 extern const std::array<const char*, kFeatureCount> kFeatureNames;
@@ -39,7 +38,6 @@ inline constexpr int kBrightLumaThreshold = 208;
 inline constexpr int kBlackLumaThreshold = 16;
 inline constexpr double kCannyLowThreshold = 50.0;
 inline constexpr double kCannyHighThreshold = 150.0;
-inline constexpr int kBlockGrid = 8;  // block size assumed by the blockiness feature
 
 using FeatureVector = std::array<double, kFeatureCount>;
 
@@ -55,7 +53,7 @@ class FeatureExtractor {
   const cv::Mat& gray() const { return gray_; }
 
  private:
-  cv::Mat gray_, lap_, gx_, gy_, edges_, half_, half_lap_;
+  cv::Mat gray_, lap_, gx_, gy_, edges_;
 };
 
 // Deterministic safety signal, independent of the classifier.

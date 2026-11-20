@@ -21,16 +21,16 @@ def _hash_tree(directory) -> dict[str, str]:
 
 
 def test_same_seed_gives_identical_manifest_and_image_hashes(tmp_path):
-    a = gd.generate(tmp_path / "a", scenes=12, seed=3, quiet=True)
-    b = gd.generate(tmp_path / "b", scenes=12, seed=3, quiet=True)
+    a = gd.generate(tmp_path / "a", scenes=18, seed=3, quiet=True)
+    b = gd.generate(tmp_path / "b", scenes=18, seed=3, quiet=True)
     assert a["pixel_sha256"] == b["pixel_sha256"]
     assert (tmp_path / "a" / "manifest.csv").read_bytes() == (tmp_path / "b" / "manifest.csv").read_bytes()
     assert _hash_tree(tmp_path / "a") == _hash_tree(tmp_path / "b")
 
 
 def test_different_seed_gives_different_images(tmp_path):
-    a = gd.generate(tmp_path / "a", scenes=12, seed=3, quiet=True)
-    b = gd.generate(tmp_path / "b", scenes=12, seed=4, quiet=True)
+    a = gd.generate(tmp_path / "a", scenes=18, seed=3, quiet=True)
+    b = gd.generate(tmp_path / "b", scenes=18, seed=4, quiet=True)
     assert a["pixel_sha256"] != b["pixel_sha256"]
 
 

@@ -45,7 +45,7 @@ def test_committed_model_is_valid(repo_root):
 
 @pytest.mark.parametrize("mutate, fragment", [
     (lambda m: m.update(schema="mediasentry.model/2"), "schema"),
-    (lambda m: m.update(feature_schema="features/v2"), "feature_schema"),
+    (lambda m: m.update(feature_schema="features/v3"), "feature_schema"),
     (lambda m: m["feature_names"].pop(), "feature_names"),
     (lambda m: m["feature_names"].__setitem__(0, "sharpness"), "feature_names"),
     (lambda m: m["classes"].pop(), "classes"),

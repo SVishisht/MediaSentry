@@ -68,11 +68,12 @@ struct OrderedSink {
   Signature previous{};
   bool have_previous = false;
 
-  void add(FrameRecord&& rec, const Signature& signature) {
-    rec.signature_diff = have_previous ? signature_difference(previous, signature) : -1.0;
+  void add(const FrameRecord& rec, const Signature& signature) {
+    frames.push_back(rec);  // FrameRecord is trivially copyable
+    frames.back().signature_diff =
+        have_previous ? signature_difference(previous, signature) : -1.0;
     previous = signature;
     have_previous = true;
-    frames.push_back(std::move(rec));
   }
 };
 
@@ -133,7 +134,7 @@ void run_sequential(VideoDecoder& decoder, const AnalysisConfig& config, const M
     rec.timestamp_estimated = decoder.timestamp_estimated();
     Signature signature;
     analyzer.process(target, model, config.black_fraction_threshold, rec, signature);
-    sink.add(std::move(rec), signature);
+    sink.add(rec, signature);
   }
   result.timings.feature_seconds = analyzer.feature_seconds;
   result.timings.inference_seconds = analyzer.inference_seconds;
@@ -172,7 +173,7 @@ void run_threaded(VideoDecoder& decoder, const AnalysisConfig& config, const Mod
   std::mutex error_mutex;
   std::exception_ptr error;
   std::atomic<bool> aborted{false};
-  auto fail = [&](std::exception_ptr e) {
+  auto fail = [&](const std::exception_ptr& e) {
     {
       std::lock_guard<std::mutex> lock(error_mutex);
       if (!error) error = e;
@@ -261,7 +262,7 @@ void run_threaded(VideoDecoder& decoder, const AnalysisConfig& config, const Mod
                            res.record, res.signature);
           {
             std::lock_guard<std::mutex> lock(results_mutex);
-            results.push_back(std::move(res));
+            results.push_back(res);  // trivially copyable
           }
           results_ready.notify_one();
         }
@@ -294,11 +295,11 @@ void run_threaded(VideoDecoder& decoder, const AnalysisConfig& config, const Mod
       batch.swap(results);
       workers_done = active_workers == 0;
     }
-    for (WorkResult& res : batch) pending.emplace(res.record.sample_index, std::move(res));
+    for (const WorkResult& res : batch) pending.emplace(res.record.sample_index, res);
     batch.clear();
     while (!pending.empty() && pending.begin()->first == next_sample) {
       WorkResult& res = pending.begin()->second;
-      sink.add(std::move(res.record), res.signature);
+      sink.add(res.record, res.signature);
       pool.release(res.slot);  // the buffer goes back only once its result is in order
       pending.erase(pending.begin());
       ++next_sample;
@@ -390,10 +391,12 @@ AnalysisResult analyze_video(const std::string& path, const AnalysisConfig& conf
   const int threads = config.effective_threads();
   DecoderOptions dopt;
   dopt.decoder_threads = config.effective_decoder_threads();
+  dopt.hwaccel = config.hwaccel;
   VideoDecoder decoder(path, dopt);
   result.media = decoder.info();
   result.threads = threads;
   result.decoder_threads = dopt.decoder_threads;
+  result.hwaccel_requested = config.hwaccel;
   const cv::Size frame_size = decoder.converted_size(config.analysis_long_side);
   result.frame_buffer_bytes =
       static_cast<std::int64_t>(frame_size.width) * frame_size.height * (tuning.luma_fast_path ? 1 : 3);
@@ -411,6 +414,8 @@ AnalysisResult analyze_video(const std::string& path, const AnalysisConfig& conf
     throw Error(ErrorCategory::Interrupted, "interrupted; no report was written");
 
   result.decoded_frames = decoder.decoded_frames();
+  result.hwaccel_used = decoder.hwaccel_status();
+  result.hardware_frames = decoder.hardware_frames();
   result.stopped_at_max_frames = stats.stopped_at_max_frames;
   result.timings.decode_seconds = stats.decode_seconds;
   result.timings.convert_seconds = stats.convert_seconds;
@@ -459,10 +464,12 @@ AnalysisResult analyze_video(const std::string& path, const AnalysisConfig& conf
 }
 
 DecodeOnlyResult decode_only(const std::string& path, int decoder_threads,
-                             std::int64_t max_frames, const std::atomic<bool>* cancel) {
+                             std::int64_t max_frames, const std::atomic<bool>* cancel,
+                             const std::string& hwaccel) {
   Stopwatch wall;
   DecoderOptions dopt;
   dopt.decoder_threads = std::max(1, decoder_threads);
+  dopt.hwaccel = hwaccel;
   VideoDecoder decoder(path, dopt);
   while (true) {
     if (cancelled(cancel))

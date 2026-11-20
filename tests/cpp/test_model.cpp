@@ -71,8 +71,8 @@ TEST(ModelLoad, RejectsWrongVersions) {
   j["schema"] = "mediasentry.model/2";
   expect_model_error(j, "schema is 'mediasentry.model/2'");
   j = committed_model();
-  j["feature_schema"] = "features/v2";
-  expect_model_error(j, "feature_schema is 'features/v2'");
+  j["feature_schema"] = "features/v3";
+  expect_model_error(j, "feature_schema is 'features/v3'");
   j = committed_model();
   j["model_type"] = "random_forest";
   expect_model_error(j, "not supported");

@@ -18,7 +18,6 @@
 #include "test_support.hpp"
 
 using namespace mediasentry;
-namespace fs = std::filesystem;
 
 namespace {
 
@@ -185,7 +184,7 @@ TEST_P(MediaMatrix, DecodesWithCorrectMetadataTimestampsAndContent) {
   EXPECT_GT(info.time_base.den, 0);
   EXPECT_NEAR(info.avg_frame_rate.value(), 30.0, 0.5);
   ASSERT_TRUE(info.duration_seconds.has_value());
-  EXPECT_NEAR(*info.duration_seconds, spec.duration, 0.1);
+  EXPECT_NEAR(info.duration_seconds.value_or(-1.0), spec.duration, 0.1);
   EXPECT_GT(info.file_size_bytes, 1000);
 
   // Documented timestamp precision: one stream time-base tick (1 ms for WebM/Matroska).

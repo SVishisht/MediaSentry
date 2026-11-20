@@ -33,11 +33,11 @@ flowchart LR
 | Directory | Responsibility |
 |---|---|
 | `include/mediasentry/core`, `src/core` | `Error` + `ErrorCategory`, `AnalysisConfig` (defaults, JSON config file, validation), `PipelineTuning`, version strings |
-| `io/` | RAII FFmpeg wrappers; `VideoDecoder` (demux, decode, metadata, timestamps, fused convert+scale, rotation); `VideoEncoder` (synthetic clips, codec round trip); image loading for the training set |
-| `analysis/` | `FeatureExtractor` (`features/v1`), frame signatures and freeze detection, hysteresis segmenter, `extract-features` table builder |
+| `io/` | RAII FFmpeg wrappers; `VideoDecoder` (demux, decode, metadata, timestamps, fused convert+scale to luma or BGR, rotation, optional VideoToolbox with software fallback); `VideoEncoder` (synthetic clips, codec round trip); image loading for the training set |
+| `analysis/` | `FeatureExtractor` (`features/v2`), frame signatures and freeze detection, hysteresis segmenter, `extract-features` table builder |
 | `ml/` | `Model`: validated loader for `mediasentry.model/1`, standardization, logits, stable softmax |
 | `pipeline/` | `BoundedQueue`, `FramePool`, timestamp/every-N sampler, `analyze_video` (sequential and threaded paths), `decode_only`, benchmark harness |
-| `report/` | `mediasentry.report/1` builder, finiteness check, atomic JSON write, UTF-8 sanitizing |
+| `report/` | `mediasentry.report/1` builder, finiteness check, atomic JSON write, UTF-8 sanitizing; static HTML report (inline CSS and SVG, no scripts) |
 | `synth/` | `mediasentry synth` scenarios and ground-truth sidecars |
 | `util/` | stopwatch, peak RSS (`getrusage`), system description for benchmarks |
 | `apps/mediasentry/main.cpp` | argument parsing, help text, terminal summary, exit codes, SIGINT flag |
@@ -52,8 +52,9 @@ file --> VideoDecoder::read_frame  (every frame is decoded: inter-frame dependen
        FrameSampler  -- not sampled --> dropped without conversion
           | sampled (by timestamp, or every Nth frame)
           v
-       convert_current: ONE sws_scale call: native pixel format + range --> BGR at analysis size
-          |                (longer side = analysis_long_side, default 640; rotation applied)
+       convert_current: ONE sws_scale call: native pixel format + range --> 8-bit luma (GRAY8)
+          |                at analysis size (longer side = analysis_long_side, default 640;
+          |                rotation applied). luma_fast_path=false converts to BGR instead.
           v
        FeatureExtractor (10 features) --> Model::predict (5 class probabilities)
           |                           --> heuristic black flag
@@ -128,14 +129,31 @@ slot before converting; a slot is released only after its result has been emitte
 the pool bounds the queue, the workers and the reorder buffer together:
 
 ```text
-frame memory <= (queue_capacity + threads + 1) x W x H x 3 bytes
-             =  11 x 640 x 360 x 3 = 7,603,200 bytes   (defaults, 2 threads)
+frame memory <= (queue_capacity + threads + 1) x W x H x C bytes
+             =  11 x 640 x 360 x 1 = 2,534,400 bytes   (defaults, 2 threads, luma fast path)
+
+C = 1 with the luma fast path (default), 3 with luma_fast_path=false (7,603,200 bytes).
 ```
 
 The report records the bound and the observed high-water marks (`performance.frame_pool_*`).
 Not covered by this bound: FFmpeg's internal buffers (they grow with decoder threads and
 resolution) and the per-frame records kept for the report, which grow with the number of
 sampled frames. Use `--no-frames` to keep them out of the report file.
+
+## Hardware decoding (macOS, optional)
+
+`--hwaccel videotoolbox` (or `"hwaccel": "videotoolbox"` in a config file) asks the decoder for
+a VideoToolbox device (`av_hwdevice_ctx_create`). A `get_format` callback picks the hardware
+pixel format when the codec offers it; decoded hardware frames are copied to system memory with
+`av_hwframe_transfer_data` and then go through the same `sws_scale` step. If the device cannot
+be created, the codec has no VideoToolbox configuration, or the platform is not macOS, the
+decoder stays in software and the report gets a `hwaccel_unavailable: ...` warning. The report
+records `performance.hwaccel_requested`, `hwaccel_used` and `hardware_frames`, so a run always
+says which decoder actually ran. Only the software path has been run in this repository's
+cloud environment; the macOS CI job runs `Pipeline.HwaccelFallsBackToSoftwareOrAgreesWithIt`,
+which passes either on a clean fallback or when hardware frames give the same labels as
+software. Whether VideoToolbox actually decodes on a real Mac is checked by the steps in
+`docs/REPRODUCING.md`.
 
 ## Error model
 
@@ -161,15 +179,21 @@ AddressSanitizer, UndefinedBehaviorSanitizer and LeakSanitizer.
 
 | Version string | Defined in | Checked |
 |---|---|---|
-| `features/v1` | `include/mediasentry/analysis/feature_extractor.hpp`, this document | model loader rejects any other feature schema |
+| `features/v2` | `include/mediasentry/analysis/feature_extractor.hpp`, this document | model loader rejects any other feature schema (including `features/v1`) |
 | `mediasentry.model/1` | `schemas/model.schema.json` | Python `jsonschema` on export; C++ loader on every load |
 | `mediasentry.report/1` | `schemas/report.schema.json` | `python -m mediasentry_ml.validate_report`, used by the tests |
 | `mediasentry.bench/1` | `src/pipeline/bench.cpp` | benchmark result files |
 
-## Feature definitions (`features/v1`)
+## Feature definitions (`features/v2`)
 
 All features are computed by `FeatureExtractor` on the analysis-resolution frame (longer side
-640 px by default). Luma is `cv::cvtColor(BGR -> GRAY)` (BT.601 weights), 8-bit. Sharpness
+640 px by default). For video, luma comes straight from `sws_scale` into GRAY8 (the luma fast
+path): for BT.601 sources that is the scaled Y plane; for BT.709 sources swscale converts to
+RGB-equivalent BT.601 luma, the same value the BGR path produced. Still images (training set)
+use `cv::cvtColor(BGR -> GRAY)` (BT.601 weights). Both are 8-bit. `features/v2` has the same ten
+features as `features/v1`; the version changed because the video luma source changed. Parity
+between the two paths is measured in `models/fastpath_parity.md` (label agreement 1.0000, mean
+absolute `luma_mean` difference 0.0045 over 6,327 frames). Sharpness
 features depend on scale, which is why training images are rendered at the same resolution and
 `analysis_long_side` must match the model (640 for the bundled model).
 

@@ -6,6 +6,8 @@
 # Usage: scripts/bench.sh            full run (1280x720 60 s and 1920x1080 30 s, 5 repetitions)
 #        BENCH_QUICK=1 scripts/bench.sh   short smoke run (10 s clips, 2 repetitions) written
 #                                         to bench/results/quick/ - not for quoting numbers
+#        BENCH_OUT=bench/results/macos scripts/bench.sh
+#                                         write results to another folder (e.g. per machine)
 #        BENCH_ONLY="opt_frame_pool opt_opencv_threads" scripts/bench.sh
 #                                         rerun only the runs whose name starts with one of
 #                                         the given prefixes (existing inputs are reused)
@@ -24,6 +26,7 @@ if [ "${BENCH_QUICK:-0}" = 1 ]; then
 else
   D720=60; D1080=30; REPEAT=5; OUT=bench/results
 fi
+OUT="${BENCH_OUT:-$OUT}"
 WARMUP=1
 MEDIA=bench/media
 mkdir -p "$MEDIA" "$OUT"
@@ -74,6 +77,14 @@ run opt_frame_pool_on  bench_720p.mp4 --threads 2 --every-n 1 --tuning use_frame
 # 4. OpenCV internal threads limited to 1 while the worker pool runs vs left alone.
 run opt_opencv_threads_off bench_720p.mp4 --threads 2 --every-n 1 --tuning limit_opencv_threads=0
 run opt_opencv_threads_on  bench_720p.mp4 --threads 2 --every-n 1 --tuning limit_opencv_threads=1
+# 5. Luma fast path: sws_scale writes 8-bit grey vs YUV -> BGR -> cvtColor grey.
+run opt_luma_fast_path_off bench_720p.mp4 --threads 1 --every-n 1 --tuning luma_fast_path=0
+run opt_luma_fast_path_on  bench_720p.mp4 --threads 1 --every-n 1 --tuning luma_fast_path=1
+# 6. macOS only: VideoToolbox hardware decoding vs software decoding (same settings).
+if [ "$(uname -s)" = "Darwin" ]; then
+  run opt_hwaccel_off bench_720p.mp4 --threads 1 --every-n 1
+  run opt_hwaccel_on  bench_720p.mp4 --threads 1 --every-n 1 --hwaccel videotoolbox
+fi
 
 PYTHONPATH="$PWD/python" "$PY" -m mediasentry_ml.bench_report --results-dir "$OUT" --out "$OUT/summary.md"
 echo "done: $OUT/*.json and $OUT/summary.md"

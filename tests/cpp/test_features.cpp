@@ -58,7 +58,7 @@ TEST(FeatureSchema, NamesOrderAndVersion) {
                             "dark_fraction", "bright_fraction", "black_fraction",
                             "clipped_fraction", "edge_density", "entropy"};
   for (int i = 0; i < kFeatureCount; ++i) EXPECT_STREQ(kFeatureNames[static_cast<size_t>(i)], expected[i]);
-  EXPECT_STREQ(kFeatureSchemaVersion, "features/v1");
+  EXPECT_STREQ(kFeatureSchemaVersion, "features/v2");
   EXPECT_EQ(std::tuple_size<FeatureVector>::value, 10U);
 }
 

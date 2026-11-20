@@ -24,6 +24,7 @@
 #include "mediasentry/ml/model.hpp"
 #include "mediasentry/pipeline/bench.hpp"
 #include "mediasentry/pipeline/pipeline.hpp"
+#include "mediasentry/report/html_report.hpp"
 #include "mediasentry/report/report.hpp"
 #include "mediasentry/synth/synth.hpp"
 
@@ -46,6 +47,7 @@ Usage:
   mediasentry synth --scenario <moving|frozen|mixed|static> --output <clip> --truth <truth.json> [options]
   mediasentry extract-features --manifest <images.csv> --output <features.csv> [options]
   mediasentry bench <video> --model <model.json> --output <bench.json> [options]
+  mediasentry html <report.json> --output <report.html>
 
 Run 'mediasentry <command> --help' for the options of one command.
 
@@ -113,7 +115,7 @@ const char* const kAnalyzeHelp =
                            [--sample-fps F | --every-n N] [--threads N] [--analysis-long-side PX]
                            [--freeze-threshold X] [--min-freeze-seconds S] [--min-freeze-frames K]
                            [--config <file.json>] [--no-frames] [--include-path]
-                           [--max-frames N] [--quiet]
+                           [--max-frames N] [--quiet] [--html <report.html>]
 
 Decodes the video, classifies sampled frames, detects frozen intervals and defect segments,
 prints a summary and writes a JSON report (schema mediasentry.report/1).
@@ -126,6 +128,8 @@ Options:
   --threads N              worker threads, 1-64 (default: hardware concurrency, at most 8);
                            1 runs everything in one thread; results do not depend on N
   --decoder-threads N      libavcodec decoder threads (default: same as --threads)
+  --hwaccel none|videotoolbox
+                           hardware decoding (macOS); falls back to software with a warning
   --analysis-long-side PX  longer side of the analyzed frame (default 640; the bundled model
                            was trained at 640)
   --freeze-threshold X     signature difference below which frames count as unchanged, (0, 1]
@@ -135,6 +139,7 @@ Options:
                            precedence: command line > --config > built-in defaults
   --no-frames              leave per-frame records out of the report
   --include-path           store the full input path in the report (default: file name only)
+  --html FILE              also write a self-contained HTML page of the report
   --max-frames N           stop after N decoded frames
   --quiet                  do not print the summary
 )";
@@ -156,8 +161,17 @@ Options:
   --sample-fps F    timestamp sampling rate (default 5)
   --every-n N       sample every Nth frame instead (1 = every frame)
   --label TEXT      free text stored in the result
+  --hwaccel NAME    none (default) or videotoolbox (macOS hardware decoding)
   --tuning KEY=0|1  switch one optimization off (0) or on (1), for before/after measurements:
                     fused_convert, convert_sampled_only, use_frame_pool, limit_opencv_threads
+)";
+
+const char* const kHtmlHelp =
+    R"(Usage: mediasentry html <report.json> --output <report.html>
+
+Renders an analysis report (mediasentry.report/1) as one self-contained HTML page: summary,
+timeline of defect segments, black segments and freezes, tables, media details, performance,
+warnings and limitations. No scripts or external resources.
 )";
 
 void print_help_for(const std::string& command, FILE* out) {
@@ -166,6 +180,7 @@ void print_help_for(const std::string& command, FILE* out) {
   else if (command == "bench" || command == "bench-run") std::fputs(kBenchHelp, out);
   else if (command == "synth") std::fputs(kSynthHelp, out);
   else if (command == "extract-features") std::fputs(kExtractHelp, out);
+  else if (command == "html") std::fputs(kHtmlHelp, out);
   else std::fputs(kGlobalHelp, out);
 }
 
@@ -537,7 +552,8 @@ int cmd_analyze(const std::vector<std::string>& args) {
              {"analysis-long-side", true}, {"freeze-threshold", true},
              {"min-freeze-seconds", true}, {"min-freeze-frames", true}, {"config", true},
              {"no-frames", false},     {"include-path", false},      {"max-frames", true},
-             {"quiet", false},         {"tuning", true, true}});
+             {"quiet", false},         {"tuning", true, true},       {"html", true},
+             {"hwaccel", true}});
   if (p.help) {
     print_help_for("analyze", stdout);
     return kExitSuccess;
@@ -560,6 +576,7 @@ int cmd_analyze(const std::vector<std::string>& args) {
     cfg.min_freeze_seconds = parse_number(p.str("min-freeze-seconds"), "min-freeze-seconds");
   cfg.min_freeze_frames =
       static_cast<int>(int_option(p, "min-freeze-frames", cfg.min_freeze_frames, 2, 100000));
+  if (p.has("hwaccel")) cfg.hwaccel = p.str("hwaccel");
   if (p.flag("no-frames")) cfg.include_frames = false;
   if (p.flag("include-path")) cfg.include_path = true;
   cfg.validate();
@@ -569,12 +586,18 @@ int cmd_analyze(const std::vector<std::string>& args) {
 
   const Model model = Model::load(model_path);
   check_output_path(output);
+  const std::string html = p.has("html") ? string_option(p, "html") : "";
+  if (!html.empty()) check_output_path(html);
   install_sigint_handler();
   const AnalysisResult result = analyze_video(video, cfg, model, tuning, &g_interrupted);
   if (g_interrupted.load())
     throw Error(ErrorCategory::Interrupted, "interrupted; no report was written");
   const ReportWriteInfo w = write_analysis_report(result, cfg, model, video, output);
-  if (!p.flag("quiet")) print_analysis_summary(video, result, model, cfg, w, output);
+  if (!html.empty()) write_html_report_file(output, html);
+  if (!p.flag("quiet")) {
+    print_analysis_summary(video, result, model, cfg, w, output);
+    if (!html.empty()) std::printf("HTML  : %s\n", html.c_str());
+  }
   return kExitSuccess;
 }
 
@@ -604,6 +627,8 @@ BenchOptions bench_options_from(const ParsedArgs& p) {
   o.repeat = static_cast<int>(int_option(p, "repeat", 5, 1, 1000));
   o.warmup = static_cast<int>(int_option(p, "warmup", 1, 0, 100));
   o.label = p.has("label") ? p.str("label") : "";
+  if (p.has("hwaccel")) o.config.hwaccel = p.str("hwaccel");
+  o.config.validate();
   if (p.has("tuning")) {
     for (const std::string& t : p.values.at("tuning")) {
       o.tuning.apply(t);
@@ -617,7 +642,7 @@ const std::vector<OptionSpec> kBenchSpecs = {
     {"model", true},   {"output", true},     {"threads", true},
     {"repeat", true},  {"warmup", true},     {"sample-fps", true},
     {"every-n", true}, {"analysis-long-side", true}, {"max-frames", true},
-    {"label", true},   {"tuning", true, true}};
+    {"label", true},   {"tuning", true, true}, {"hwaccel", true}};
 
 int cmd_bench(const std::vector<std::string>& args, const std::string& argv0) {
   const ParsedArgs p = parse_args(args, kBenchSpecs);
@@ -671,7 +696,22 @@ int cmd_bench_run(const std::vector<std::string>& args) {
   install_sigint_handler();
   const nlohmann::ordered_json j = run_bench_configuration(o, threads, &g_interrupted);
   assert_all_finite(j);
-  std::cout << j.dump() << std::endl;
+  std::cout << j.dump() << '\n' << std::flush;  // the parent reads this before we exit
+  return kExitSuccess;
+}
+
+
+int cmd_html(const std::vector<std::string>& args) {
+  const ParsedArgs p = parse_args(args, {{"output", true}});
+  if (p.help) {
+    std::fputs(kHtmlHelp, stdout);
+    return kExitSuccess;
+  }
+  expect_positionals(p, 1, "<report.json> argument");
+  const std::string output = require_option(p, "output");
+  check_output_path(output);
+  write_html_report_file(p.positionals[0], output);
+  std::printf("wrote %s\n", output.c_str());
   return kExitSuccess;
 }
 
@@ -691,6 +731,7 @@ int run(const std::vector<std::string>& argv, std::string& command, const std::s
   if (command == "synth") return cmd_synth(rest);
   if (command == "extract-features") return cmd_extract_features(rest);
   if (command == "analyze") return cmd_analyze(rest);
+  if (command == "html") return cmd_html(rest);
   if (command == "bench") return cmd_bench(rest, argv0);
   if (command == "bench-run") return cmd_bench_run(rest);
   const std::string unknown = command;

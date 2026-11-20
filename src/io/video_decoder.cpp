@@ -133,13 +133,84 @@ struct VideoDecoder::Impl {
   int consecutive_errors = 0;
   bool stopped_on_errors = false;
 
+  // Hardware decoding (DecoderOptions::hwaccel).
+  ff::BufferRefPtr hw_device;
+  AVPixelFormat hw_pix_fmt = AV_PIX_FMT_NONE;
+  std::string hw_name;
+  std::string hw_fallback;       // why hardware decoding is not used (empty if it is / not asked)
+  std::int64_t hw_frames = 0;
+  ff::FramePtr sw_frame;         // destination of av_hwframe_transfer_data
+
   cv::Mat native_bgr;  // scratch for the two-step path
   cv::Mat unrotated;   // scratch when rotation metadata must be applied
 
   void ensure_sws(const AVFrame* f, int dst_w, int dst_h, AVPixelFormat dst_fmt);
+  void setup_hwaccel(const AVCodec* decoder, const std::string& name);
+  // get_format callback: the hardware format when the decoder offers it, else the first
+  // software format.
+  static AVPixelFormat pick_format(AVCodecContext* ctx, const AVPixelFormat* formats);
+  bool transfer_hw_frame();
   void scale_into(const AVFrame* f, cv::Mat& dst, int dst_w, int dst_h, bool luma);
   AVPixelFormat sws_dst_fmt = AV_PIX_FMT_NONE;
 };
+
+AVPixelFormat VideoDecoder::Impl::pick_format(AVCodecContext* ctx, const AVPixelFormat* formats) {
+  const auto* impl = static_cast<const Impl*>(ctx->opaque);
+  for (const AVPixelFormat* p = formats; *p != AV_PIX_FMT_NONE; ++p)
+    if (impl && *p == impl->hw_pix_fmt) return *p;
+  for (const AVPixelFormat* p = formats; *p != AV_PIX_FMT_NONE; ++p) {
+    const AVPixFmtDescriptor* d = av_pix_fmt_desc_get(*p);
+    if (d && !(d->flags & AV_PIX_FMT_FLAG_HWACCEL)) return *p;
+  }
+  return formats[0];
+}
+
+void VideoDecoder::Impl::setup_hwaccel(const AVCodec* decoder, const std::string& name) {
+  hw_name = name;
+  const AVHWDeviceType type = av_hwdevice_find_type_by_name(name.c_str());
+  if (type == AV_HWDEVICE_TYPE_NONE) {
+    hw_fallback = "this FFmpeg build does not know the '" + name + "' device type";
+    return;
+  }
+  for (int i = 0;; ++i) {
+    const AVCodecHWConfig* cfg = avcodec_get_hw_config(decoder, i);
+    if (!cfg) break;
+    if ((cfg->methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX) && cfg->device_type == type) {
+      hw_pix_fmt = cfg->pix_fmt;
+      break;
+    }
+  }
+  if (hw_pix_fmt == AV_PIX_FMT_NONE) {
+    hw_fallback = std::string("decoder '") + decoder->name + "' has no " + name + " support";
+    return;
+  }
+  AVBufferRef* device = nullptr;
+  const int ret = av_hwdevice_ctx_create(&device, type, nullptr, nullptr, 0);
+  if (ret < 0) {
+    hw_fallback = "cannot create the " + name + " device (" + ff::error_string(ret) + ")";
+    hw_pix_fmt = AV_PIX_FMT_NONE;
+    return;
+  }
+  hw_device.reset(device);
+  codec->hw_device_ctx = av_buffer_ref(device);
+  codec->opaque = this;
+  codec->get_format = pick_format;
+  sw_frame.reset(av_frame_alloc());
+  if (!sw_frame) throw Error(ErrorCategory::Internal, "out of memory (frame)");
+}
+
+// Replaces a hardware frame in `frame` by its system-memory copy. Returns false on failure.
+bool VideoDecoder::Impl::transfer_hw_frame() {
+  AVFrame* f = frame.get();
+  if (hw_pix_fmt == AV_PIX_FMT_NONE || f->format != hw_pix_fmt) return true;  // software frame
+  av_frame_unref(sw_frame.get());
+  if (av_hwframe_transfer_data(sw_frame.get(), f, 0) < 0) return false;
+  if (av_frame_copy_props(sw_frame.get(), f) < 0) return false;
+  av_frame_unref(f);
+  av_frame_move_ref(f, sw_frame.get());
+  ++hw_frames;
+  return true;
+}
 
 void VideoDecoder::Impl::ensure_sws(const AVFrame* f, int dst_w, int dst_h,
                                     AVPixelFormat dst_fmt) {
@@ -241,6 +312,7 @@ VideoDecoder::VideoDecoder(const std::string& path, const DecoderOptions& option
   impl_->codec->pkt_timebase = st->time_base;
   impl_->codec->thread_count = std::max(1, options.decoder_threads);
   impl_->codec->thread_type = FF_THREAD_FRAME | FF_THREAD_SLICE;
+  if (!options.hwaccel.empty() && options.hwaccel != "none") impl_->setup_hwaccel(decoder, options.hwaccel);
   ret = avcodec_open2(impl_->codec.get(), decoder, nullptr);
   if (ret < 0) {
     input_error(std::string("cannot open decoder for codec '") + decoder->name + "' (" +
@@ -264,12 +336,11 @@ VideoDecoder::VideoDecoder(const std::string& path, const DecoderOptions& option
   bool implied_full = false;
   ff::normalize_pixel_format(pix, &implied_full);
   const AVColorRange range = implied_full ? AVCOL_RANGE_JPEG : impl_->codec->color_range;
-  if (range == AVCOL_RANGE_UNSPECIFIED) info.color_range = "unknown";
-  else if (const char* r = av_color_range_name(range)) info.color_range = r;
-  else info.color_range = "unknown";
-  if (impl_->codec->colorspace == AVCOL_SPC_UNSPECIFIED) info.color_space = "unknown";
-  else if (const char* cs = av_color_space_name(impl_->codec->colorspace)) info.color_space = cs;
-  else info.color_space = "unknown";
+  const char* range_name = range == AVCOL_RANGE_UNSPECIFIED ? nullptr : av_color_range_name(range);
+  info.color_range = range_name ? range_name : "unknown";
+  const AVColorSpace space = impl_->codec->colorspace;
+  const char* space_name = space == AVCOL_SPC_UNSPECIFIED ? nullptr : av_color_space_name(space);
+  info.color_space = space_name ? space_name : "unknown";
   info.width = par->width;
   info.height = par->height;
   info.rotation_degrees = rotation_from_stream(st);
@@ -310,6 +381,11 @@ bool VideoDecoder::read_frame() {
   if (s.finished) return false;
   for (;;) {
     int ret = avcodec_receive_frame(s.codec.get(), s.frame.get());
+    if (ret == 0 && !s.transfer_hw_frame()) {
+      ++s.decode_errors;
+      av_frame_unref(s.frame.get());
+      continue;
+    }
     if (ret == 0) {
       AVFrame* f = s.frame.get();
       if (f->width <= 0 || f->height <= 0 || !f->data[0] || f->width > kMaxDimension ||
@@ -412,9 +488,21 @@ void VideoDecoder::convert_current(cv::Mat& dst, int analysis_long_side, bool fu
   else if (rot == 270) cv::rotate(s.unrotated, dst, cv::ROTATE_90_COUNTERCLOCKWISE);
 }
 
+std::string VideoDecoder::hwaccel_status() const {
+  return impl_->hw_frames > 0 ? impl_->hw_name : std::string("software");
+}
+
+std::int64_t VideoDecoder::hardware_frames() const { return impl_->hw_frames; }
+
 std::vector<std::string> VideoDecoder::warnings() const {
   const Impl& s = *impl_;
   std::vector<std::string> out;
+  if (!s.hw_name.empty() && s.hw_frames == 0) {
+    out.push_back("hwaccel_unavailable: " + s.hw_name + " was requested but not used (" +
+                  (s.hw_fallback.empty() ? std::string("the decoder chose a software format")
+                                         : s.hw_fallback) +
+                  "); software decoding was used");
+  }
   if (s.estimated_count > 0) {
     out.push_back("missing_timestamps: " + std::to_string(s.estimated_count) +
                   " frame(s) had no timestamp; frame_index / frame_rate was used instead");

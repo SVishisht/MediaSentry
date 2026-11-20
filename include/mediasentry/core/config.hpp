@@ -29,6 +29,7 @@ struct AnalysisConfig {
   int threads = 0;          // worker threads; 0 = hardware concurrency capped at 8
   int decoder_threads = 0;  // libavcodec decoder threads; 0 = same as `threads`
   int queue_capacity = 8;   // bounded queue between decode thread and workers
+  std::string hwaccel = "none";  // "none" or "videotoolbox" (macOS); falls back to software
 
   // --- Report ---------------------------------------------------------------
   bool include_frames = true;  // per-frame records in the report
@@ -56,7 +57,7 @@ struct PipelineTuning {
   bool convert_sampled_only = true;  // false: convert every decoded frame
   bool use_frame_pool = true;        // false: allocate a fresh buffer per sampled frame
   bool limit_opencv_threads = true;  // false: leave OpenCV's internal thread pool alone
-  bool luma_fast_path = false;       // true: sws_scale writes 8-bit luma directly (no BGR)
+  bool luma_fast_path = true;        // false: YUV -> BGR -> grey (the features/v1 path)
   // Parses "key=value" (value 0/1). Throws Error(Usage) for unknown keys.
   void apply(const std::string& assignment);
   nlohmann::ordered_json to_json() const;

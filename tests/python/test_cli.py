@@ -60,7 +60,7 @@ def test_help_and_version(cli):
     version = cli("version")
     assert version.returncode == EXIT_OK
     assert "mediasentry 1.0.0" in version.stdout
-    for schema in ("features/v1", "mediasentry.model/1", "mediasentry.report/1"):
+    for schema in ("features/v2", "mediasentry.model/1", "mediasentry.report/1"):
         assert schema in version.stdout
 
 
@@ -78,6 +78,7 @@ def test_help_and_version(cli):
     (["analyze", "CLIP", "--model", "MODEL", "--output", "OUT", "--freeze-threshold", "2"], "freeze-threshold"),
     (["analyze", "CLIP", "--model", "MODEL", "--output", "OUT", "--min-freeze-frames", "1"], "min-freeze-frames"),
     (["analyze", "CLIP", "--model", "MODEL", "--output", "OUT", "--bogus"], "unknown option"),
+    (["analyze", "CLIP", "--model", "MODEL", "--output", "OUT", "--hwaccel", "cuda"], "--hwaccel"),
     (["analyze", "CLIP", "EXTRA", "--model", "MODEL", "--output", "OUT"], "unexpected argument"),
     (["analyze", "CLIP", "--model", "MODEL", "--output", "OUT", "--config", "/nonexistent.json"], "config file"),
     (["synth", "--scenario", "moving", "--output", "OUT.mp4", "--truth", "T.json", "--width", "321"], "even"),

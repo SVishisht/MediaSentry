@@ -263,7 +263,7 @@ TEST(Pipeline, EveryFrameSamplingIsDeterministicAndBounded) {
   EXPECT_EQ(four.pool_size, pipeline_pool_size(4, 2));
   EXPECT_LE(four.pool_high_water, four.pool_size);
   EXPECT_LE(four.queue_high_water, 2);
-  EXPECT_EQ(four.frame_buffer_bytes, 640 * 360 * 3);
+  EXPECT_EQ(four.frame_buffer_bytes, 640 * 360);  // luma fast path: one byte per pixel
 }
 
 TEST(Pipeline, TuningSwitchesDoNotChangeResultsExceptScalingPath) {
@@ -370,4 +370,39 @@ TEST(Pipeline, DecodeOnlyCountsFrames) {
   const std::string clip = mstest::ensure_clip(spec("moving", 6.0, 21));
   EXPECT_EQ(decode_only(clip, 2).decoded_frames, 180);
   EXPECT_EQ(decode_only(clip, 1, 10).decoded_frames, 10);
+}
+
+// --hwaccel videotoolbox: on machines without VideoToolbox (Linux, CI) decoding must fall back
+// to software with a warning and identical results. Where VideoToolbox decodes frames (macOS),
+// labels must agree with software decoding on at least 99% of sampled frames.
+TEST(Pipeline, HwaccelFallsBackToSoftwareOrAgreesWithIt) {
+  const std::string clip = mstest::ensure_clip(spec("mixed", 20.0, 24));
+  AnalysisConfig cfg;
+  cfg.threads = 2;
+  const AnalysisResult sw = analyze_video(clip, cfg, model());
+  EXPECT_EQ(sw.hwaccel_used, "software");
+  EXPECT_EQ(sw.hardware_frames, 0);
+  cfg.hwaccel = "videotoolbox";
+  const AnalysisResult hw = analyze_video(clip, cfg, model());
+  EXPECT_EQ(hw.hwaccel_requested, "videotoolbox");
+  ASSERT_EQ(hw.frames.size(), sw.frames.size());
+  if (hw.hwaccel_used == "software") {
+    EXPECT_EQ(hw.hardware_frames, 0);
+    bool warned = false;
+    for (const std::string& w : hw.warnings) warned = warned || w.rfind("hwaccel_unavailable", 0) == 0;
+    EXPECT_TRUE(warned);
+    for (std::size_t i = 0; i < sw.frames.size(); ++i)
+      EXPECT_EQ(hw.frames[i].features, sw.frames[i].features) << "frame " << i;
+  } else {
+    EXPECT_EQ(hw.hwaccel_used, "videotoolbox");
+    EXPECT_EQ(hw.hardware_frames, hw.decoded_frames);
+    std::size_t agree = 0;
+    for (std::size_t i = 0; i < sw.frames.size(); ++i)
+      agree += hw.frames[i].prediction.label == sw.frames[i].prediction.label ? 1 : 0;
+    EXPECT_GE(static_cast<double>(agree), 0.99 * static_cast<double>(sw.frames.size()));
+    std::printf("[ HWACCEL  ] videotoolbox decoded %lld frames; label agreement %zu/%zu\n",
+                static_cast<long long>(hw.hardware_frames), agree, sw.frames.size());
+  }
+  cfg.hwaccel = "vaapi-nonsense";
+  EXPECT_THROW(analyze_video(clip, cfg, model()), Error);
 }

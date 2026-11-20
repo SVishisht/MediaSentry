@@ -1,0 +1,19 @@
+{
+  "_help": "Copy to real/labels.json. Times are seconds from the start of each clip (read them off QuickTime's timeline). Types: usable, blurred, dark, overexposed, black. Use 'whole' when the clip shows one condition throughout; use 'intervals' for clips that change, and everything outside the intervals counts as usable.",
+  "clips": [
+    {"file": "01_sharp_desk.mov", "whole": "usable"},
+    {"file": "02_sharp_window.mov", "whole": "usable"},
+    {"file": "03_too_close.mov", "whole": "blurred"},
+    {"file": "04_exposure_down.mov", "whole": "dark"},
+    {"file": "05_exposure_up.mov", "whole": "overexposed"},
+    {"file": "06_lens_covered.mov", "whole": "black"},
+    {"file": "07_mixed.mov", "intervals": [
+      {"type": "blurred", "start_seconds": 4.0, "end_seconds": 8.0},
+      {"type": "black", "start_seconds": 12.0, "end_seconds": 15.0}
+    ]},
+    {"file": "08_mixed.mov", "intervals": [
+      {"type": "dark", "start_seconds": 3.0, "end_seconds": 7.0},
+      {"type": "overexposed", "start_seconds": 10.0, "end_seconds": 13.0}
+    ]}
+  ]
+}

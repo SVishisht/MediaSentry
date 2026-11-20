@@ -6,6 +6,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from mediasentry_ml import evaluate_temporal
 from mediasentry_ml.validate_report import load_strict, validate_report
 
@@ -97,3 +99,41 @@ def test_temporal_evaluation_tool(cli, repo_root, tmp_path):
     assert m["false_freezes_on_moving_clips"] == 0
     assert m["black_intervals_also_reported_as_freeze"] == 0
     assert m["static"]["static_scene_risk"] == m["static"]["clips"] == 2
+
+
+def test_real_footage_evaluator_on_a_stand_in_clip(cli, mediasentry_bin, repo_root, tmp_path):
+    """Exercises scripts/eval_real.sh's Python side with synthetic clips standing in for phone
+    clips: one clip labelled with intervals (from its ground truth) and one whole-clip label."""
+    from mediasentry_ml import evaluate_real
+
+    clips = tmp_path / "clips"
+    clips.mkdir()
+    mixed, truth = clips / "mixed.mp4", tmp_path / "mixed.truth.json"
+    assert cli("synth", "--scenario", "mixed", "--duration", "20", "--seed", "77",
+               "--output", str(mixed), "--truth", str(truth)).returncode == 0
+    assert cli("synth", "--scenario", "moving", "--duration", "6", "--seed", "78",
+               "--output", str(clips / "sharp.mp4"), "--truth", str(tmp_path / "sharp.truth.json")).returncode == 0
+    to_real = {"blurred": "blurred", "dark": "dark", "overexposed": "overexposed", "black": "black"}
+    intervals = [{"type": to_real[i["type"]], "start_seconds": i["start_seconds"], "end_seconds": i["end_seconds"]}
+                 for i in json.loads(truth.read_text())["intervals"] if i["type"] in to_real]
+    labels = tmp_path / "labels.json"
+    labels.write_text(json.dumps({"clips": [{"file": "mixed.mp4", "intervals": intervals},
+                                            {"file": "sharp.mp4", "whole": "usable"}]}))
+    out_json, out_md = tmp_path / "real.json", tmp_path / "real.md"
+    assert evaluate_real.main([
+        "--clips-dir", str(clips), "--labels", str(labels), "--reports-dir", str(tmp_path / "reports"),
+        "--model", str(repo_root / "models" / "model.json"), "--metrics", str(repo_root / "models" / "metrics.json"),
+        "--bin", mediasentry_bin, "--out-json", str(out_json), "--out-md", str(out_md)]) == 0
+    r = json.loads(out_json.read_text())
+    assert r["clips"] == 2 and r["frames_scored"] > 80
+    assert set(r["classes_present"]) == {"usable", "blurry", "underexposed", "overexposed", "black_frame"}
+    assert r["model"]["accuracy"] > 0.9
+    for t in ("blurred", "dark", "overexposed", "black"):
+        assert r["intervals"][t]["truth"] == 1 and r["intervals"][t]["matched"] == 1, t
+    assert "real footage" in out_md.read_text().lower()
+
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"clips": [{"file": "sharp.mp4", "whole": "fuzzy"}]}))
+    with pytest.raises(SystemExit):
+        evaluate_real.main(["--clips-dir", str(clips), "--labels", str(bad), "--reports-dir", str(tmp_path / "r2"),
+                            "--bin", mediasentry_bin, "--out-json", str(out_json), "--out-md", str(out_md)])

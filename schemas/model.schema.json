@@ -12,7 +12,7 @@
     "schema": { "const": "mediasentry.model/1" },
     "model_version": { "type": "string", "minLength": 1 },
     "model_type": { "const": "multinomial_logistic_regression" },
-    "feature_schema": { "const": "features/v1" },
+    "feature_schema": { "const": "features/v2" },
     "feature_names": {
       "type": "array",
       "prefixItems": [

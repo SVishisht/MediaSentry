@@ -45,6 +45,10 @@ struct MediaInfo {
 
 struct DecoderOptions {
   int decoder_threads = 1;  // libavcodec frame/slice threads
+  // "none" or a libavutil hardware device type name ("videotoolbox"). If the device cannot be
+  // created, or the decoder does not support it for this stream, decoding silently falls back
+  // to software and hwaccel_status() / warnings() say why.
+  std::string hwaccel = "none";
 };
 
 class VideoDecoder {
@@ -85,6 +89,11 @@ class VideoDecoder {
   // range by the same sws_scale call (the "luma fast path"). For RGB sources sws_scale derives
   // luma from RGB.
   void convert_current(cv::Mat& dst, int analysis_long_side, bool fused = true, bool luma = false);
+
+  // "software", or the hardware device type that decoded at least one frame.
+  std::string hwaccel_status() const;
+  // Frames that came out of the hardware decoder (0 for software decoding).
+  std::int64_t hardware_frames() const;
 
   // Non-fatal issues met so far (missing timestamps, skipped packets, ...).
   std::vector<std::string> warnings() const;

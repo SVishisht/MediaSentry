@@ -25,6 +25,8 @@ jobs:
         run: scripts/test.sh
       - name: Tests under AddressSanitizer + UBSan
         run: scripts/test.sh --asan --no-python
+      - name: clang-tidy
+        run: scripts/lint.sh
 
   macos:
     runs-on: macos-latest

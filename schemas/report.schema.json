@@ -73,7 +73,7 @@
           "minLength": 1
         },
         "feature_schema": {
-          "const": "features/v1"
+          "const": "features/v2"
         },
         "classes": {
           "type": "array",
@@ -104,7 +104,7 @@
       ],
       "properties": {
         "schema": {
-          "const": "features/v1"
+          "const": "features/v2"
         },
         "names": {
           "type": "array",
@@ -813,7 +813,10 @@
         "processing_fps",
         "sampled_fps",
         "realtime_factor",
-        "peak_rss_bytes"
+        "peak_rss_bytes",
+        "hwaccel_requested",
+        "hwaccel_used",
+        "hardware_frames"
       ],
       "properties": {
         "threads": {
@@ -916,6 +919,19 @@
               "type": "null"
             }
           ]
+        },
+        "hwaccel_requested": {
+          "enum": [
+            "none",
+            "videotoolbox"
+          ]
+        },
+        "hwaccel_used": {
+          "type": "string"
+        },
+        "hardware_frames": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

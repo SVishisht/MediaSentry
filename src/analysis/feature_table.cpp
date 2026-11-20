@@ -204,7 +204,8 @@ ExtractSummary extract_features_from_manifest(const ExtractOptions& options) {
     std::size_t decoded = 0;
     while (decoder.read_frame()) {
       if (decoded < n) {
-        decoder.convert_current(scaled, options.analysis_long_side, true);
+        // Same conversion as the video analyzer (luma fast path, features/v2).
+        decoder.convert_current(scaled, options.analysis_long_side, true, true);
         features[decoded] = extractor.extract(scaled);
       }
       ++decoded;
