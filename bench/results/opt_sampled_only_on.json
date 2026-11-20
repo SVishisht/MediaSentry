@@ -3,7 +3,7 @@
   "tool": {
     "name": "mediasentry",
     "version": "1.0.0",
-    "git_commit": "d7988441845f"
+    "git_commit": "67fedfc2787b"
   },
   "label": "opt_sampled_only_on",
   "command": "mediasentry bench bench/media/bench_720p.mp4 --model models/model.json --output bench/results/opt_sampled_only_on.json --repeat 5 --warmup 1 --label opt_sampled_only_on --threads 1 --sample-fps 5 --tuning convert_sampled_only=1",
@@ -11,7 +11,7 @@
     "os": "Ubuntu 24.04.5 LTS",
     "kernel": "Linux 6.18.44-fc-v726",
     "machine": "x86_64",
-    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logical_cores": 2,
     "ram_bytes": 8413835264,
     "compiler": "GNU 13.3.0",
@@ -71,6 +71,11 @@
     "black_fraction_threshold": 0.98,
     "segment_min_seconds": 0.4,
     "segment_gap_seconds": 0.5,
+    "relative_blur": true,
+    "relative_blur_window_seconds": 10.0,
+    "relative_blur_drop_factor": 4.0,
+    "relative_blur_floor_laplacian": 5.0,
+    "relative_blur_min_reference": 5,
     "include_frames": true,
     "include_path": false
   },
@@ -95,47 +100,47 @@
       "sampled_frames": 300,
       "analyzed_duration_seconds": 60.0,
       "wall_seconds": {
-        "median": 4.650004518,
-        "min": 4.572695222,
-        "max": 4.984984917999999
+        "median": 5.997780198,
+        "min": 5.924283647,
+        "max": 6.391157566
       },
       "processing_fps": {
-        "median": 387.0963980856932,
-        "min": 361.0843422014141,
-        "max": 393.6409300449108
+        "median": 300.1110311778718,
+        "min": 281.6391211469625,
+        "max": 303.834202960809
       },
       "sampled_fps": {
-        "median": 64.51606634761553,
-        "min": 60.18072370023568,
-        "max": 65.6068216741518
+        "median": 50.01850519631196,
+        "min": 46.93985352449375,
+        "max": 50.63903382680151
       },
       "realtime_factor": {
-        "median": 12.903213269523107,
-        "min": 12.036144740047137,
-        "max": 13.12136433483036
+        "median": 10.003701039262392,
+        "min": 9.38797070489875,
+        "max": 10.127806765360301
       },
       "decode_only_fps": {
-        "median": 465.5559318063644,
-        "min": 387.30924863236334,
-        "max": 496.46745464239757
+        "median": 374.18701019735005,
+        "min": 354.1160297917052,
+        "max": 379.4983856960919
       },
       "stage_seconds_median": {
-        "decode": 3.736050421999997,
-        "convert_scale": 0.4227262640000002,
-        "features": 0.46485700899999993,
-        "inference": 0.001159996999999998,
-        "temporal": 0.019125682999999997,
-        "report_write": 0.002954428
+        "decode": 4.849994381,
+        "convert_scale": 0.525083848,
+        "features": 0.5695644110000004,
+        "inference": 0.0008336010000000007,
+        "temporal": 0.024551091000000018,
+        "report_write": 0.00445366
       },
       "frame_pool_size": 1,
       "frame_buffer_bytes": 230400,
-      "peak_rss_bytes": 84262912,
+      "peak_rss_bytes": 84914176,
       "wall_seconds_runs": [
-        4.650004518,
-        4.93906158,
-        4.588368915999999,
-        4.984984917999999,
-        4.572695222
+        5.997780198,
+        6.318642896,
+        6.391157566,
+        5.934024702,
+        5.924283647
       ]
     }
   ]

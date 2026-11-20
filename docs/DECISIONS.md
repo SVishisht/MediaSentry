@@ -410,3 +410,13 @@ apt (now `scripts/setup_linux.sh`).
   lowers confidence and raises `static_scene_risk` when a whole clip is static; static stretches
   inside a moving clip are not distinguished. Fixing this needs a different signal (for example
   sensor noise, which a frozen frame does not change), with its own pre-registered test.
+
+## D34. Luma fast path: second measurement, default kept for now
+
+- Context: the final benchmark (commit `67fedfc`) measured the luma fast path at -11.5%
+  (`bench/results/opt_luma_fast_path_*.json`), after -6.4% at `d798844`. Its smaller frame bound
+  does not show in peak RSS (81.9 vs 82.4 MiB).
+- Decision: keep it on for this release and record that the BGR path is the better default on
+  this evidence. Switching changes the video features slightly, so every real-content
+  evaluation and the benchmark would have to be rerun; that is the next change to make, not one
+  to slip in after the results were written.
