@@ -187,7 +187,7 @@ MediaSentry analysis: reports/demo_clip.mp4
   bit rate       : 2830.8 kb/s
   decoded frames : 600
   sampled frames : 100 (5 fps by timestamp)
-Frame classes (model lr-91c74dd31ad6-s20261117, trained on synthetic data):
+Frame classes (model lr-b2383c5e2efc-s20261117, trained on synthetic data):
   usable             66   66.00%
   blurry             10   10.00%
   underexposed        7    7.00%
@@ -198,13 +198,13 @@ Defect segments: 4
   black_frame       1.200 -     2.600 s  (1.400 s, 8 frames, mean p=1.000)
   blurry            5.200 -     7.000 s  (1.800 s, 10 frames, mean p=1.000)
   overexposed       9.800 -    11.400 s  (1.600 s, 9 frames, mean p=1.000)
-  underexposed     17.800 -    19.000 s  (1.200 s, 7 frames, mean p=0.997)
+  underexposed     17.800 -    19.000 s  (1.200 s, 7 frames, mean p=1.000)
 Black segments (heuristic): 1
   black             1.200 -     2.600 s  (1.400 s, 8 frames)
 Freeze intervals: 1
   freeze           13.200 -    14.800 s  (1.600 s, 9 frames, confidence 0.89)
 Warnings: 0
-Elapsed 1.175 s with 2 thread(s): 510.7 frames/s decoded, 85.1 frames/s analyzed, 17.02x media duration
+Elapsed 1.135 s with 2 thread(s): 528.7 frames/s decoded, 88.1 frames/s analyzed, 17.62x media duration
 Report: reports/demo_report.json
 ```
 
@@ -218,44 +218,46 @@ Ground truth of that clip (from its sidecar) versus detection:
 | frozen | 13.13-14.93 | 13.20-14.80 |
 | dark | 17.73-19.17 | 17.80-19.00 |
 
+`scripts/demo.sh` also writes `reports/demo_report.html` (static page with a timeline).
 Excerpt of the generated `reports/demo_report.json` (abridged: some keys and array entries
 removed, values unchanged):
 
 ```json
 {
   "schema": "mediasentry.report/1",
-  "tool": { "name": "mediasentry", "version": "1.0.0", "git_commit": "4a26a7e576ed-dirty" },
-  "model": { "schema": "mediasentry.model/1", "model_version": "lr-91c74dd31ad6-s20261117",
-             "feature_schema": "features/v1", "synthetic_training_data": true },
+  "tool": { "name": "mediasentry", "version": "1.0.0", "git_commit": "d7988441845f" },
+  "model": { "schema": "mediasentry.model/1", "model_version": "lr-b2383c5e2efc-s20261117",
+             "feature_schema": "features/v2", "synthetic_training_data": true },
   "input": { "file_name": "demo_clip.mp4", "size_bytes": 7084639 },
   "frames": { "decoded": 600, "sampled": 100, "analyzed_duration_seconds": 20.0 },
   "summary": { "defect_frames": 34, "defect_percent": 34.0, "heuristic_black_frames": 8 },
   "segments": [
     { "label": "black_frame", "start_seconds": 1.2, "end_seconds": 2.6, "duration_seconds": 1.4000000000000001,
-      "start_frame_index": 36, "end_frame_index": 78, "frame_count": 8, "mean_probability": 0.9999655952115829 }
+      "start_frame_index": 36, "end_frame_index": 78, "frame_count": 8, "mean_probability": 0.9999999988005274 }
   ],
   "freeze_intervals": [
     { "start_seconds": 13.2, "end_seconds": 14.799999999999999, "duration_seconds": 1.5999999999999996,
       "start_frame_index": 396, "end_frame_index": 444, "frame_count": 9,
-      "mean_difference": 0.00032190393518518516, "max_difference": 0.0008186955337690632,
-      "confidence": 0.8926986882716049, "overlaps_black": false }
+      "mean_difference": 0.000322754970043573, "max_difference": 0.0008067810457516339,
+      "confidence": 0.8924150099854756, "overlaps_black": false }
   ],
-  "temporal": { "median_difference_outside_freezes": 0.04417466639433551,
+  "temporal": { "median_difference_outside_freezes": 0.044172113289760354,
                 "static_scene_risk": false, "suppressed_black_runs": 1 },
   "frame_records": [
     { "frame_index": 180, "timestamp_seconds": 6.0, "label": "blurry",
-      "probabilities": [1.2648576431920846e-06, 0.9999647224260249, 4.7043418845482835e-06,
-                        1.4238264000598082e-05, 1.5070110446747994e-05],
-      "features": [3.0194128650327414, 266.29827848899316, 0.4697954282407408, 0.09104829565599915,
-                   0.003107638888888889, 0.0, 0.0, 0.0, 0.0, 6.388768128950301],
-      "black": false, "signature_diff": 0.03428989651416122 }
+      "probabilities": [2.6758367554523843e-10, 0.9999999996593578, 1.2138789471325876e-12,
+                        1.4173202131003319e-11, 5.767132376885813e-11],
+      "features": [3.0202184551274858, 266.25927742071065, 0.46979416870915036, 0.09104912847827881,
+                   0.003107638888888889, 0.0, 0.0, 0.0, 0.0, 6.3888332588938646],
+      "black": false, "signature_diff": 0.03428819444444445 }
   ],
-  "performance": { "threads": 2, "frame_pool_size": 11, "frame_memory_bound_bytes": 7603200,
-                   "stage_seconds": { "decode": 1.0375238089999994, "convert_scale": 0.09252935000000001,
-                                      "features": 0.23203859999999998, "inference": 0.00014336100000000265,
-                                      "temporal": 0.007204704999999999, "report_write": 0.000598329 },
-                   "wall_seconds": 1.174238529, "realtime_factor": 17.03231456476932,
-                   "peak_rss_bytes": 97157120 },
+  "performance": { "threads": 2, "hwaccel_requested": "none", "hwaccel_used": "software",
+                   "frame_pool_size": 11, "frame_memory_bound_bytes": 2534400,
+                   "stage_seconds": { "decode": 0.9523974250000004, "convert_scale": 0.13945125300000005,
+                                      "features": 0.218303293, "inference": 0.0001779109999999987,
+                                      "temporal": 0.006322760000000001, "report_write": 0.000520923 },
+                   "wall_seconds": 1.133699214, "realtime_factor": 17.641363558359142,
+                   "peak_rss_bytes": 95858688 },
   "warnings": []
 }
 ```
@@ -297,29 +299,31 @@ end-to-end dataset -> train -> analyze run.
 ## Benchmark
 
 ```bash
-scripts/bench.sh            # about 30 minutes on a 2-core VM
+scripts/bench.sh            # about 40 minutes on a 2-core VM
 ```
 
 Inputs are generated by `mediasentry synth` (H.264): 1280x720 30 fps 60 s and 1920x1080 30 fps
-30 s. Each configuration runs in its own process, 1 warm-up + 5 measured runs, medians.
+30 s. Each configuration runs in its own process, 1 warm-up + 5 measured runs, medians. All
+result files record commit `d7988441845f` (clean tree).
 
-**Cloud-VM results** (Intel Xeon @ 2.10 GHz, 2 logical cores, 7.8 GiB; not a Mac):
+**Cloud-VM results** (Intel Xeon @ 2.30 GHz, 2 logical cores, 7.8 GiB; not a Mac):
 
 | input | sampling | threads | processing fps | realtime factor | decode-only fps | peak RSS MiB |
 |---|---|---|---|---|---|---|
-| 720p 60 s | every frame | 1 | 221.0 | 7.37 | 488.4 | 82.4 |
-| 720p 60 s | every frame | 2 | 313.0 | 10.43 | 640.6 | 112.1 |
-| 720p 60 s | 5 fps | 1 | 390.6 | 13.02 | 483.8 | 80.8 |
-| 720p 60 s | 5 fps | 2 | 505.8 | 16.86 | 613.6 | 107.1 |
-| 1080p 30 s | every frame | 1 | 140.1 | 4.67 | 245.3 | 93.8 |
-| 1080p 30 s | every frame | 2 | 190.3 | 6.34 | 326.9 | 153.1 |
-| 1080p 30 s | 5 fps | 1 | 229.7 | 7.66 | 253.2 | 93.1 |
-| 1080p 30 s | 5 fps | 2 | 288.6 | 9.62 | 340.8 | 152.0 |
+| 720p 60 s | every frame | 1 | 200.6 | 6.69 | 486.3 | 81.7 |
+| 720p 60 s | every frame | 2 | 275.1 | 9.17 | 557.8 | 109.9 |
+| 720p 60 s | 5 fps | 1 | 400.6 | 13.35 | 486.5 | 80.5 |
+| 720p 60 s | 5 fps | 2 | 473.2 | 15.77 | 632.5 | 107.5 |
+| 1080p 30 s | every frame | 1 | 121.4 | 4.05 | 246.9 | 93.5 |
+| 1080p 30 s | every frame | 2 | 169.0 | 5.63 | 316.9 | 152.6 |
+| 1080p 30 s | 5 fps | 1 | 208.2 | 6.94 | 255.5 | 93.3 |
+| 1080p 30 s | 5 fps | 2 | 286.5 | 9.55 | 311.8 | 138.7 |
 
-Measured optimizations (720p, same session): fused convert+scale **+21.4%**, converting only
-sampled frames **+27.9%**, frame-buffer pool +0.5% and OpenCV thread limit +0.1% (both within
-noise). 4-thread results, stage breakdowns and methodology:
-[docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+Measured optimizations (720p, same session): fused convert+scale **+48.4%**, converting only
+sampled frames **+51.1%**; frame-buffer pool (-7.0%) and OpenCV thread limit (+5.5%) are
+within run-to-run spread; the luma fast path is **6.4% slower** on these BT.709 clips (it is
+kept for its smaller memory bound and passed its accuracy test). 4-thread results, stage
+breakdowns and methodology: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Results summary
 

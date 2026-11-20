@@ -39,7 +39,8 @@ echo "=== 4. inspect"
 "$BIN" inspect reports/demo_clip.mp4
 
 echo "=== 5. analyze"
-"$BIN" analyze reports/demo_clip.mp4 --model models/model.json --output reports/demo_report.json
+"$BIN" analyze reports/demo_clip.mp4 --model models/model.json --output reports/demo_report.json \
+    --html reports/demo_report.html
 
 echo "=== 6. validate the report against schemas/report.schema.json"
 "$PY" -m mediasentry_ml.validate_report reports/demo_report.json
@@ -61,4 +62,4 @@ for iv in truth["intervals"]:
     found = ", ".join(f"{a:.2f}-{b:.2f}" for a, b in detected.get(iv["type"], [])) or "none"
     print(f"{iv['type']:<12} {iv['start_seconds']:>9.2f}-{iv['end_seconds']:<9.2f} {found:>24}")
 PYEOF
-echo "demo finished: reports/demo_report.json"
+echo "demo finished: reports/demo_report.json, reports/demo_report.html"

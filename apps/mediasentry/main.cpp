@@ -116,6 +116,7 @@ const char* const kAnalyzeHelp =
                            [--freeze-threshold X] [--min-freeze-seconds S] [--min-freeze-frames K]
                            [--config <file.json>] [--no-frames] [--include-path]
                            [--max-frames N] [--quiet] [--html <report.html>]
+                           [--hwaccel none|videotoolbox] [--tuning KEY=0|1]...
 
 Decodes the video, classifies sampled frames, detects frozen intervals and defect segments,
 prints a summary and writes a JSON report (schema mediasentry.report/1).
@@ -142,6 +143,9 @@ Options:
   --html FILE              also write a self-contained HTML page of the report
   --max-frames N           stop after N decoded frames
   --quiet                  do not print the summary
+  --tuning KEY=0|1         switch one pipeline optimization off or on (repeatable); keys:
+                           fused_convert, convert_sampled_only, use_frame_pool,
+                           limit_opencv_threads, luma_fast_path (0 = convert via BGR)
 )";
 
 const char* const kBenchHelp =
@@ -163,7 +167,8 @@ Options:
   --label TEXT      free text stored in the result
   --hwaccel NAME    none (default) or videotoolbox (macOS hardware decoding)
   --tuning KEY=0|1  switch one optimization off (0) or on (1), for before/after measurements:
-                    fused_convert, convert_sampled_only, use_frame_pool, limit_opencv_threads
+                    fused_convert, convert_sampled_only, use_frame_pool, limit_opencv_threads,
+                    luma_fast_path
 )";
 
 const char* const kHtmlHelp =

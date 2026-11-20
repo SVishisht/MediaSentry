@@ -13,28 +13,26 @@ description). Rendered tables: `bench/results/summary.md`
 | item | value |
 |---|---|
 | Machine | Shared cloud VM, x86_64 |
-| CPU | Intel(R) Xeon(R) Processor @ 2.10GHz, 2 logical cores (`lscpu`) |
+| CPU | Intel(R) Xeon(R) Processor @ 2.30GHz, 2 logical cores (from the result files' `system` block) |
 | RAM | 7.8 GiB |
-| OS | Ubuntu 24.04.5 LTS, Linux 6.18.44-fc-v553 |
+| OS | Ubuntu 24.04.5 LTS, Linux 6.18.44-fc-v726 |
 | Compiler | GNU 13.3.0 |
 | Build | `release` preset: `-O3 -DNDEBUG -std=c++17 -Wall -Wextra -Wpedantic -Wshadow` (from `ninja -t commands`) |
 | FFmpeg | libavformat 60.16.100, libavcodec 60.31.102, libavutil 58.29.100, libswscale 7.5.100 |
 | OpenCV | 4.6.0 |
-| Model | `lr-91c74dd31ad6-s20261117` |
+| Model | `lr-b2383c5e2efc-s20261117` (`features/v2`) |
 
-**Code version.** The result files record `git_commit: 6c4a60b899de`. That value is wrong: the
-commit used to be captured only when CMake configured, so it went stale. The C++ sources that
-were built and measured are those of commit `b058544` (pipeline and CLI); after it, only
-`scripts/bench.sh` and the Python report renderer changed before the runs. The commit is now
-recorded at every build and marked `-dirty` when tracked files differ from HEAD
-(`cmake/git_commit.cmake`, decision D16). The measured files were left unedited.
+**Code version.** Every result file records `git_commit: d7988441845f`, and the tree was clean
+when the binary was built and the benchmark ran (no `-dirty` suffix). The whole benchmark, the
+thread/sampling matrix and all five optimization pairs, ran in one session on 2026-11-20 with
+`BENCH_OUT=bench/results scripts/bench.sh`. Commits after `d798844` change only help text,
+`scripts/demo.sh` and documentation, not measured code.
 
-**Sessions.** The thread/sampling matrix and the first two optimization pairs ran in one session
-on 2026-11-17. That session was stopped before the last two pairs finished; both halves of those
-two pairs (`opt_frame_pool_*`, `opt_opencv_threads_*`) were rerun together on 2026-11-19 on the
-same VM type (same CPU model, core count and RAM), with
-`BENCH_ONLY="opt_frame_pool opt_opencv_threads" scripts/bench.sh`. Every before/after pair was
-therefore measured back to back in one session.
+**Comparison with V1.** The V1 numbers (commit `b058544`, files that wrongly said `6c4a60b`,
+decision D16) were measured on a VM that reported a 2.10 GHz CPU; this run's VM reports
+2.30 GHz. The code also differs: v2 converts to 8-bit luma by default. The two runs are
+therefore not a controlled before/after, and this page quotes only the v2 run. The V1 files
+are in git history (`git show 66a29ee:bench/results/summary.md`).
 
 ## Method
 
@@ -68,32 +66,32 @@ Processing fps, median (min-max) of 5 runs:
 
 | input | sampling | 1 thread | 2 threads | 4 threads | decode-only fps (2 threads) |
 |---|---|---|---|---|---|
-| 720p 60 s | every frame | 221.0 (217.6-230.5) | 313.0 (310.4-324.4) | 319.3 (316.7-327.3) | 640.6 |
-| 720p 60 s | 5 fps | 390.6 (382.2-413.2) | 505.8 (497.6-523.5) | 504.5 (490.0-515.3) | 613.6 |
-| 1080p 30 s | every frame | 140.1 (134.1-143.6) | 190.3 (188.4-199.9) | 203.5 (197.5-212.5) | 326.9 |
-| 1080p 30 s | 5 fps | 229.7 (212.1-247.7) | 288.6 (274.7-291.2) | 293.2 (281.1-305.6) | 340.8 |
+| 720p 60 s | every frame | 200.6 (193.4-210.6) | 275.1 (268.6-277.0) | 278.3 (262.9-287.2) | 557.8 |
+| 720p 60 s | 5 fps | 400.6 (367.1-406.1) | 473.2 (461.8-481.8) | 487.4 (467.8-496.1) | 632.5 |
+| 1080p 30 s | every frame | 121.4 (113.8-128.6) | 169.0 (158.9-174.4) | 185.9 (170.3-192.7) | 316.9 |
+| 1080p 30 s | 5 fps | 208.2 (194.3-226.9) | 286.5 (285.2-294.3) | 300.2 (286.3-310.5) | 311.8 |
 
 Realtime factor (media duration / wall time), median:
 
 | input | sampling | 1 thread | 2 threads | 4 threads |
 |---|---|---|---|---|
-| 720p 60 s | every frame | 7.37 | 10.43 | 10.64 |
-| 720p 60 s | 5 fps | 13.02 | 16.86 | 16.82 |
-| 1080p 30 s | every frame | 4.67 | 6.34 | 6.78 |
-| 1080p 30 s | 5 fps | 7.66 | 9.62 | 9.77 |
+| 720p 60 s | every frame | 6.69 | 9.17 | 9.28 |
+| 720p 60 s | 5 fps | 13.35 | 15.77 | 16.25 |
+| 1080p 30 s | every frame | 4.05 | 5.63 | 6.20 |
+| 1080p 30 s | 5 fps | 6.94 | 9.55 | 10.01 |
 
 Every configuration processed these files faster than their playback duration on this VM
-(realtime factor between 4.67 and 16.86). This is a statement about offline analysis of these
+(realtime factor between 4.05 and 16.25). This is a statement about offline analysis of these
 two H.264 files on this VM, not a real-time capture claim.
 
 Peak RSS (MiB, one process per configuration):
 
 | input | sampling | 1 thread | 2 threads | 4 threads |
 |---|---|---|---|---|
-| 720p 60 s | every frame | 82.4 | 112.1 | 136.1 |
-| 720p 60 s | 5 fps | 80.8 | 107.1 | 113.7 |
-| 1080p 30 s | every frame | 93.8 | 153.1 | 174.2 |
-| 1080p 30 s | 5 fps | 93.1 | 152.0 | 173.1 |
+| 720p 60 s | every frame | 81.7 | 109.9 | 117.1 |
+| 720p 60 s | 5 fps | 80.5 | 107.5 | 115.4 |
+| 1080p 30 s | every frame | 93.5 | 152.6 | 167.6 |
+| 1080p 30 s | 5 fps | 93.3 | 138.7 | 173.2 |
 
 Peak RSS grows with resolution and thread count (more decoder frame threads hold more
 full-resolution frames). The 60 s 720p file (1800 frames) peaks lower than the 30 s 1080p file
@@ -101,30 +99,36 @@ full-resolution frames). The 60 s 720p file (1800 frames) peaks lower than the 3
 
 ### Reading the scaling
 
-- 1 -> 2 threads gives +41.6% (720p every frame), +29.5% (720p 5 fps), +35.8% (1080p every
-  frame), +25.6% (1080p 5 fps). 2 -> 4 threads adds at most 6.9% (1080p every frame) and is
-  within run-to-run noise elsewhere: the VM has 2 cores.
-- **Every frame**: at 1 thread the stage times are decode 3.81 s, convert/scale 1.54 s,
-  features 2.65 s of an 8.14 s wall time (720p). Analysis work is about half of the total, so
+- 1 -> 2 threads gives +37.1% (720p every frame), +18.1% (720p 5 fps), +39.2% (1080p every
+  frame), +37.6% (1080p 5 fps). 2 -> 4 threads adds +1.2% to +10.0%; the VM has 2 cores, so
+  this is mostly the extra decoder frame threads and within the min-max spread except for
+  1080p every frame.
+- **Every frame**: at 1 thread the stage times are decode 3.89 s, convert/scale 2.58 s,
+  features 2.35 s of an 8.97 s wall time (720p). Analysis work is about half of the total, so
   moving it to workers helps most here.
-- **5 fps**: decode is 3.82 s of 4.61 s wall time (720p, 1 thread). Every frame must be decoded
-  because of inter-frame dependencies, so decode bounds this mode; the pipeline at 2 threads
-  reaches 82% of the decode-only rate (505.8 vs 613.6 fps).
-- Inference costs 0.4-6.7 ms per whole run (median stage time; a 10x5 matrix product per frame).
+- **5 fps**: decode is 3.61 s of 4.49 s wall time (720p, 1 thread). Every frame must be decoded
+  because of inter-frame dependencies, so decode bounds this mode; at 2 threads the pipeline
+  reaches 75% (720p) and 92% (1080p) of the decode-only rate.
+- Inference costs 0.6-4.2 ms per whole run (median stage time; a 10x5 matrix product per frame).
 
 ## Memory bound
 
 The threaded pipeline holds analysis frames only in a fixed `FramePool` of
 `queue_capacity + threads + 1` buffers (default `queue_capacity` 8). A buffer goes back to the
 pool only after its result has been emitted in order, so the pool bounds the queue, the workers
-and the reorder buffer together. Measured on `bench_720p.mp4`
+and the reorder buffer together. Measured on `bench_720p.mp4` at commit `d798844`
 (`mediasentry analyze ... --threads N --max-frames 300`, `performance` section of the report):
 
-| threads | pool size | buffer bytes (640x360 BGR) | frame-buffer bound | pool high water | queue high water |
+| threads | pool size | buffer bytes (640x360 luma) | frame-buffer bound | pool high water | queue high water |
 |---|---|---|---|---|---|
-| 1 | 1 | 691,200 | 691,200 B (0.66 MiB) | 1 | 0 |
-| 2 | 11 | 691,200 | 7,603,200 B (7.25 MiB) | 2 | 1 |
-| 4 | 13 | 691,200 | 8,985,600 B (8.57 MiB) | 2 | 1 |
+| 1 | 1 | 230,400 | 230,400 B (0.22 MiB) | 1 | 0 |
+| 2 | 11 | 230,400 | 2,534,400 B (2.42 MiB) | 1 | 1 |
+| 4 | 13 | 230,400 | 2,995,200 B (2.86 MiB) | 2 | 1 |
+
+With the luma fast path the buffers hold one byte per pixel; with `luma_fast_path=0` they hold
+BGR (691,200 bytes each; bound 7,603,200 B at 2 threads). Peak RSS does not show this
+difference (81.9 MiB either way in the luma pair below): the pool is a few MiB next to decoder
+buffers and libraries.
 
 At 5 fps the decoder is the bottleneck, so the queue stays nearly empty. The bound covers frame
 buffers only; per-frame records kept for the report grow with the number of
@@ -133,18 +137,23 @@ decoder threads.
 
 ## Optimization log
 
-All pairs on `bench_720p.mp4`, same session and machine, 5 runs after 1 warm-up. "off" and "on"
-switch one optimization with `mediasentry bench --tuning <name>=0|1`; everything else is equal.
-Each switch leaves the analysis results unchanged
-(`Pipeline.TuningSwitchesDoNotChangeResultsExceptScalingPath`; the fused-convert switch changes
-the scaling path and is excluded from that identity check).
+All pairs on `bench_720p.mp4`, same session and machine as the matrix, 5 runs after 1 warm-up.
+"off" and "on" switch one optimization with `mediasentry bench --tuning <name>=0|1`; everything
+else stays at the defaults (so pairs 1-4 run with the luma fast path on). Each switch except
+the two that change the conversion path leaves the analysis results unchanged
+(`Pipeline.TuningSwitchesDoNotChangeResultsExceptScalingPath`); the luma path's effect on
+results is measured separately (`models/fastpath_parity.md`).
 
 | # | optimization | configuration | off: fps | on: fps | change | wall s off -> on | peak RSS MiB off -> on |
 |---|---|---|---|---|---|---|---|
-| 1 | Convert and scale to analysis resolution in one `sws_scale` call, instead of converting at native resolution and then `cv::resize` | every frame, 1 thread | 175.6 (173.7-178.5) | 213.1 (210.1-230.1) | **+21.4%** | 10.252 -> 8.446 | 84.8 -> 82.0 |
-| 2 | Convert only sampled frames, instead of converting every decoded frame | 5 fps, 1 thread | 311.2 (287.6-313.9) | 398.0 (368.0-409.4) | **+27.9%** | 5.784 -> 4.522 | 81.0 -> 80.1 |
-| 3 | Reuse frame buffers from the pool, instead of one allocation per sampled frame | every frame, 2 threads | 293.0 (290.5-297.5) | 294.6 (293.3-305.7) | +0.5% (within noise) | 6.144 -> 6.111 | 111.7 -> 112.5 |
-| 4 | Limit OpenCV's internal threads to 1 while the worker pool runs, instead of leaving OpenCV's default | every frame, 2 threads | 290.8 (288.0-297.7) | 291.2 (282.4-300.6) | +0.1% (within noise) | 6.191 -> 6.182 | 112.2 -> 111.2 |
+| 1 | Convert and scale to analysis resolution in one `sws_scale` call, instead of converting at native resolution and then `cv::resize` | every frame, 1 thread | 128.8 (116.3-134.6) | 191.1 (178.1-200.2) | **+48.4%** | 13.979 -> 9.420 | 85.1 -> 82.4 |
+| 2 | Convert only sampled frames, instead of converting every decoded frame | 5 fps, 1 thread | 256.1 (245.9-260.4) | 387.1 (361.1-393.6) | **+51.1%** | 7.027 -> 4.650 | 80.9 -> 80.4 |
+| 3 | Reuse frame buffers from the pool, instead of one allocation per sampled frame | every frame, 2 threads | 259.4 (258.2-268.8) | 241.3 (237.0-278.0) | -7.0% (ranges overlap) | 6.939 -> 7.459 | 110.5 -> 110.8 |
+| 4 | Limit OpenCV's internal threads to 1 while the worker pool runs, instead of leaving OpenCV's default | every frame, 2 threads | 245.4 (221.7-272.3) | 259.0 (236.6-275.7) | +5.5% (ranges overlap) | 7.334 -> 6.949 | 110.5 -> 110.3 |
+| 5 | Luma fast path: `sws_scale` writes 8-bit grey, instead of BGR followed by `cv::cvtColor` | every frame, 1 thread | 209.2 (182.2-223.6) | 195.7 (189.3-199.6) | **-6.4%** (slower) | 8.604 -> 9.197 | 81.9 -> 81.9 |
+
+Stage medians for pair 5 (seconds, 1800 frames): convert/scale 1.700 -> 2.657, features
+2.691 -> 2.400, decode 4.057 -> 3.979.
 
 Commands (from `scripts/bench.sh`):
 
@@ -154,28 +163,44 @@ mediasentry bench bench/media/bench_720p.mp4 --model models/model.json --repeat 
 mediasentry bench ... --threads 1 --sample-fps 5 --tuning convert_sampled_only=0|1 --output bench/results/opt_sampled_only_{off,on}.json
 mediasentry bench ... --threads 2 --every-n 1    --tuning use_frame_pool=0|1        --output bench/results/opt_frame_pool_{off,on}.json
 mediasentry bench ... --threads 2 --every-n 1    --tuning limit_opencv_threads=0|1  --output bench/results/opt_opencv_threads_{off,on}.json
+mediasentry bench ... --threads 1 --every-n 1    --tuning luma_fast_path=0|1        --output bench/results/opt_luma_fast_path_{off,on}.json
+# macOS only (scripts/bench.sh adds it on Darwin): --hwaccel none | videotoolbox -> opt_hwaccel_{off,on}.json
 ```
 
 Findings:
 
-1. **Fused convert+scale (+21.4%)**: converting a 1280x720 yuv420p frame to BGR at full size and
-   then resizing writes a 1280x720 BGR intermediate (4x the 640x360 output) and reads it again;
-   one `sws_scale` call produces the 640x360 BGR frame directly.
-2. **Convert only sampled frames (+27.9%)**: at 5 fps only 1 of 6 decoded frames is analyzed;
-   converting the other 5 was pure waste.
-3. **Frame pool (no measurable gain)**: a 691,200-byte allocation per frame is small next to
-   about 2.3 ms of conversion and feature extraction per frame (1.54 s + 2.65 s over 1800
-   frames, 1 thread), and the allocator can hand the freed block back on the next request. The pool is kept because it
-   is what enforces the memory bound, not for speed.
-4. **OpenCV thread limit (no measurable gain)**: on 2 cores, OpenCV's own pool rarely runs in
-   parallel with the workers for these small (640x360) operations. The limit stays on as a
-   guard against oversubscription on machines with more cores; this was not measured there.
+1. **Fused convert+scale (+48.4%)**: the unfused path converts every 1280x720 frame at full
+   size (convert/scale 7.03 s) and then resizes; one `sws_scale` call produces the 640x360
+   frame directly (2.74 s). The gain is larger than V1's +21.4%. Likely reasons, not isolated: the unfused path now
+   also converts to grey at full size, which finding 5 shows is the slower swscale path, and
+   the host differs.
+2. **Convert only sampled frames (+51.1%)**: at 5 fps only 1 of 6 decoded frames is analyzed;
+   converting the other 5 was waste (convert/scale 2.62 s -> 0.42 s).
+3. **Frame pool (no measurable gain)**: the median moved by -7.0%, but the "on" range
+   (237.0-278.0) contains the whole "off" range; V1 measured +0.5%. A 230,400-byte allocation
+   per frame is small next to the conversion and feature work. The pool is kept because it
+   enforces the memory bound, not for speed.
+4. **OpenCV thread limit (no measurable gain)**: +5.5% median with heavily overlapping ranges;
+   V1 measured +0.1%. On 2 cores OpenCV's own pool rarely runs alongside the workers for
+   640x360 images. The limit stays on as a guard against oversubscription on machines with
+   more cores; that was not measured.
+5. **Luma fast path (slower here)**: features get cheaper (no `cvtColor`, -0.29 s) but
+   conversion gets more expensive (+0.96 s). The benchmark clips are BT.709, so to give the same
+   luma as the BGR path swscale has to apply a colour matrix while writing GRAY8. The stage
+   times show that this conversion is slower than its YUV -> BGR24 conversion in FFmpeg 6.1 on
+   this x86 VM; why (for example, which routines are vectorized) was not profiled.
+   The fast path passed its pre-registered accuracy test (label agreement 1.0000) and makes the
+   frame bound 3x smaller, so it stays the default, but it is **not** a speed optimization on
+   this machine. Not tried: scaling the decoder's Y plane directly (GRAY8 -> GRAY8, no matrix),
+   which would be faster but gives BT.709 luma for BT.709 sources and would need its own parity
+   test. The same pair on a Mac (`docs/REPRODUCING.md`) may come out differently,
+   since swscale's ARM code paths differ.
 
 ## Reproduce
 
 ```bash
 scripts/build.sh            # release preset
 scripts/train.sh            # if models/model.json is missing
-scripts/bench.sh            # full run, about 30 minutes on the 2-core VM
+scripts/bench.sh            # full run, about 40 minutes on the 2-core VM
 BENCH_QUICK=1 scripts/bench.sh   # 10 s inputs, 2 repetitions: smoke test, not for quoting
 ```

@@ -327,3 +327,19 @@ apt (now `scripts/setup_linux.sh`).
 - `f7761c0` (13-feature candidate build) was committed only to make the feature selection
   reproducible; its tests would not pass against the V1 model. It was pushed together with the
   following commits, so CI ran only on the final head.
+
+## D28. Luma fast path stays the default although it is slower here
+
+- Context: the full v2 benchmark (commit `d798844`, `bench/results/opt_luma_fast_path_*.json`)
+  measured the luma fast path at 195.7 fps vs 209.2 fps for the BGR path (-6.4%, 720p BT.709,
+  1 thread). Conversion got slower (+0.96 s) by more than feature extraction got faster
+  (-0.29 s).
+- Decision: keep `luma_fast_path=true` as the default and report it as a measured slowdown,
+  not a speed optimization. It passed the pre-registered accuracy test, makes the frame bound
+  3x smaller (2.53 MB vs 7.60 MB at 2 threads), and keeps one luma definition for all video.
+- Alternatives: switch the default off (faster on this VM by about 6%, but would need a new
+  benchmark run to keep every result file on one commit); scale the decoder's Y plane directly
+  without a colour matrix (likely fastest, but changes luma for BT.709 sources and needs its
+  own pre-registered parity test). Neither was done.
+- Consequence: `--tuning luma_fast_path=0` (on `analyze` and `bench`) restores the BGR path.
+  The Mac benchmark (`docs/REPRODUCING.md`) measures the same pair on ARM.
