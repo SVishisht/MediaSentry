@@ -1,8 +1,8 @@
-# MediaSentry on real CCTV video with known defects
+# MediaSentry on real video (vtest) with known defects
 
 2 labelled clips; 555 sampled frames scored (frames within 0.5 s of a labelled boundary skipped). Model `lr-b2383c5e2efc-s20261117`, trained on synthetic data only; nothing was tuned on these clips.
 
-Real camera content (OpenCV's vtest.avi, a fixed CCTV view of people walking) with defects added by FFmpeg filters at known times, as pre-registered in docs/PREREGISTRATION_REAL_CONTENT.md. The defects are made by code; the content is real.
+Real camera content (vtest) with defects added by FFmpeg filters at known times, as pre-registered in docs/PREREGISTRATION_REAL_CONTENT.md / docs/PREREGISTRATION_V3.md. The defects are made by code; the content is real.
 
 |  | accuracy | macro-F1 (5 classes present) |
 |---|---|---|

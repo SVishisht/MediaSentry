@@ -1,0 +1,239 @@
+{
+  "schema": "mediasentry.real-eval/1",
+  "real_footage": true,
+  "model_version": "lr-b2383c5e2efc-s20261117",
+  "clips": 2,
+  "frames_scored": 102,
+  "margin_seconds": 0.5,
+  "classes_present": [
+    "usable",
+    "blurry",
+    "underexposed",
+    "overexposed",
+    "black_frame"
+  ],
+  "model": {
+    "n_samples": 102,
+    "accuracy": 0.20588235294117646,
+    "macro_f1": 0.6258064516129032,
+    "weighted_f1": 0.15464895635673623,
+    "per_class": {
+      "usable": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 81
+      },
+      "blurry": {
+        "precision": 0.06896551724137931,
+        "recall": 1.0,
+        "f1": 0.12903225806451613,
+        "support": 6
+      },
+      "underexposed": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 6
+      },
+      "overexposed": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 6
+      },
+      "black_frame": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 3
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "usable",
+        "blurry",
+        "underexposed",
+        "overexposed",
+        "black_frame"
+      ],
+      "rows_true_cols_predicted": [
+        [
+          0,
+          81,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          6,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          6,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          3
+        ]
+      ]
+    },
+    "macro_f1_present_classes": 0.6258064516129032
+  },
+  "baseline": {
+    "n_samples": 102,
+    "accuracy": 0.20588235294117646,
+    "macro_f1": 0.6258064516129032,
+    "weighted_f1": 0.15464895635673623,
+    "per_class": {
+      "usable": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 81
+      },
+      "blurry": {
+        "precision": 0.06896551724137931,
+        "recall": 1.0,
+        "f1": 0.12903225806451613,
+        "support": 6
+      },
+      "underexposed": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 6
+      },
+      "overexposed": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 6
+      },
+      "black_frame": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 3
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "usable",
+        "blurry",
+        "underexposed",
+        "overexposed",
+        "black_frame"
+      ],
+      "rows_true_cols_predicted": [
+        [
+          0,
+          81,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          6,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          6,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          3
+        ]
+      ]
+    },
+    "macro_f1_present_classes": 0.6258064516129032
+  },
+  "intervals": {
+    "blurred": {
+      "truth": 1,
+      "detected": 4,
+      "matched": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "mean_boundary_error_seconds": null
+    },
+    "dark": {
+      "truth": 1,
+      "detected": 1,
+      "matched": 1,
+      "precision": 1.0,
+      "recall": 1.0,
+      "mean_boundary_error_seconds": 0.10000000000000009
+    },
+    "overexposed": {
+      "truth": 1,
+      "detected": 1,
+      "matched": 1,
+      "precision": 1.0,
+      "recall": 1.0,
+      "mean_boundary_error_seconds": 0.2999999999999998
+    },
+    "black": {
+      "truth": 1,
+      "detected": 1,
+      "matched": 1,
+      "precision": 1.0,
+      "recall": 1.0,
+      "mean_boundary_error_seconds": 0.05000000000000071
+    }
+  },
+  "per_clip": [
+    {
+      "file": "cockatoo_clean.mp4",
+      "frames_sampled": 70,
+      "frames_scored": 65,
+      "codec": "h264",
+      "size": "1280x720",
+      "rotation_degrees": 0,
+      "warnings": []
+    },
+    {
+      "file": "cockatoo_defects.mp4",
+      "frames_sampled": 70,
+      "frames_scored": 37,
+      "codec": "h264",
+      "size": "1280x720",
+      "rotation_degrees": 0,
+      "warnings": []
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# MediaSentry on real camera content
+# MediaSentry on real camera content (seen set, used to find the v2 problem)
 
 Pre-registered in `docs/PREREGISTRATION_REAL_CONTENT.md` (committed before any scoring). Model `lr-b2383c5e2efc-s20261117`, trained on synthetic images only; nothing here was tuned. The pictures are real; the defects are added by code with known parameters, so labels are exact. This is not a test of defects produced by a real camera (that is the phone test in `docs/REPRODUCING.md`).
 
@@ -27,7 +27,7 @@ Sources (prepared to a 640 px longer side; `native` is the original longer side,
 |---|---|---|---|---|
 | all | 0.8785 | 0.9094 | 0.8864 | 0.9136 |
 | texture photos (brick, grass, gravel) | 0.9314 | 0.9314 | 0.9333 | 0.9333 |
-| other photos and CCTV frames | 0.8565 | 0.9008 | 0.8688 | 0.9062 |
+| other photos and video frames | 0.8565 | 0.9008 | 0.8688 | 0.9062 |
 
 Model:
 
@@ -69,7 +69,7 @@ Usable images per source (4 each):
 |---|---|---|---|---|
 | all | 0.6854 | 0.6771 | 0.6909 | 0.6818 |
 | texture photos (brick, grass, gravel) | 0.8191 | 0.7524 | 0.8167 | 0.7500 |
-| other photos and CCTV frames | 0.6278 | 0.6458 | 0.6438 | 0.6562 |
+| other photos and video frames | 0.6278 | 0.6458 | 0.6438 | 0.6562 |
 
 Model:
 
@@ -105,9 +105,9 @@ Usable images per source (4 each):
 | vtest_f400 | 0.00 | 0.00 | blurry |
 | vtest_f700 | 0.00 | 0.25 | blurry |
 
-## Part 2: real CCTV video
+## Part 2: real video (vtest)
 
-Two 60 s clips from `vtest.avi` (768x576, 10 fps): clean, and with FFmpeg-made defects at 8-14 s blur, 20-26 s dark, 32-38 s overexposed, 44-48 s black, 52-56 s frozen. Full frame-level tables: `models/real_content_video.md`.
+Two clips from `vtest` (600 frames): clean, and with FFmpeg-made defects (8-14 s blurred, 20-26 s dark, 32-38 s overexposed, 44-48 s black, 52-56 s frozen). Full frame-level tables: `models/archive/v2/real_content_video.md`.
 
 |  | accuracy | macro-F1 (5 classes present) |
 |---|---|---|

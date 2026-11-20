@@ -1,5 +1,6 @@
 {
   "schema": "mediasentry.real-content-eval/1",
+  "set": "dev",
   "preregistration": "docs/PREREGISTRATION_REAL_CONTENT.md",
   "model_version": "lr-b2383c5e2efc-s20261117",
   "seed": 20261120,
@@ -10,6 +11,7 @@
     "overexposed",
     "black_frame"
   ],
+  "video_tables": "models/archive/v2/real_content_video.md",
   "photos": {
     "sources": {
       "brick": {
