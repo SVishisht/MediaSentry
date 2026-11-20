@@ -56,3 +56,19 @@ any clip was analyzed:
 | `bottle-detection.mp4` | 640x360, 29.8 fps, 39.9 s | bottles on a table against a wall, a hand moves one; in focus (only the moving bottle shows motion blur), normal exposure | yes |
 | `fruit-and-vegetable-detection.mp4` | 960x540, 59.94 fps, 60.6 s | produce passing on a belt in front of a plain wall; in focus, normal exposure, little texture | yes |
 
+
+## Result (run after the label check commit `bb1ed44`)
+
+| | frames scored | v2 accuracy | v3 accuracy | rule baseline (v2 thresholds) |
+|---|---|---|---|---|
+| 3 clips, clean + defects | 765 | 0.1242 | 0.1242 | 0.1242 |
+
+**Rule 2 fails (v3 = v2). v3 is rejected and v2 remains the shipped model.** No further re-test
+is run for v3. Both models (and the baseline) call all 660 clean frames blurry; dark,
+overexposed and black stretches are found (dark: 20 of 30 frames, the other 10 called blurry;
+overexposed 30 of 30; black 15 of 15). Files: `models/archive/v2/real_content_retest*` and
+`models/archive/v3_rejected/real_content_retest*`.
+
+What this shows: the problem is not where the model's boundary sits but that an absolute
+sharpness score does not transfer between real scenes. A plain wall, an asphalt car park and a
+detailed CCTV view differ in Laplacian variance by more than blur changes it. Decision D31.

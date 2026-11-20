@@ -365,3 +365,19 @@ apt (now `scripts/setup_linux.sh`).
   so widely that the learned blur boundary sits far above real-camera sharpness.
 - Decision: fix it in the training data, under a new pre-registration with an acceptance test
   on real content that was not used to design the fix (`docs/PREREGISTRATION_V3.md`).
+
+## D31. v3 rejected; blur on real video needs a different method
+
+- Context: v3 (usable residual blur up to sigma 1.0) improved fresh real photos (macro-F1
+  0.8933 -> 0.9664) and passed the synthetic guardrails, but failed the pre-registered video rule
+  twice: on the cockatoo clip (an unchecked label: a defocused close-up) and on the re-test with
+  three eye-checked real clips (`docs/PREREGISTRATION_V3_RETEST.md`), where v2, v3 and the rule
+  baseline all called every clean frame blurry.
+- Decision: keep v2 as the shipped model, as the rules require. Archive v3
+  (`models/archive/v3_rejected/`). Treat absolute blur classification as unreliable on real
+  video and design a relative method (a frame is blurred when it is much softer than the same
+  clip's own frames), pre-registered and tested on clips not used so far (D32).
+- Also found: static real scenes (a car park where nothing moves for seconds) produce freeze
+  intervals on clean clips. The detector already lowers confidence and raises
+  `static_scene_risk` for whole-clip static scenes, but not for static stretches inside a moving
+  clip. Documented as a limitation.

@@ -1,25 +1,43 @@
 #!/usr/bin/env bash
-# Real camera content test (pre-registered in docs/PREREGISTRATION_REAL_CONTENT.md).
+# Real camera content test (docs/PREREGISTRATION_REAL_CONTENT.md, docs/PREREGISTRATION_V3.md).
 #
-# Scores the shipped model on real photographs (CC0 / public domain, bundled with
-# scikit-image) and on a real CCTV clip (OpenCV's vtest.avi) with defects added at known times.
-# vtest.avi is downloaded into data/real_content/ (gitignored) and never committed.
-#
-# Writes models/real_content_metrics.json, models/real_content_evaluation.md and
-# models/real_content_video.{json,md}.
+# Usage: scripts/eval_real_content.sh [dev|fresh|retest] [model.json] [output-prefix]
+#   dev   (default): 9 scikit-image photos + OpenCV's vtest.avi CCTV clip (used to find the v2 problem)
+#   fresh:           4 scikit-learn / SciPy photos + imageio's cockatoo.mp4 (first opened for the v3 decision)
+#   retest:          3 Intel IoT sample videos, CC BY 4.0 (docs/PREREGISTRATION_V3_RETEST.md)
+# Writes <prefix>.json/.md and <prefix>_video.json/.md
+# (default prefix models/real_content for dev, models/real_content_fresh for fresh).
+# The source videos are downloaded into data/real_content/ (gitignored) and never committed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+SET="${1:-dev}"
+MODEL="${2:-models/model.json}"
 BIN="${MEDIASENTRY_BIN:-build/release/mediasentry}"
 PY="${PYTHON:-.venv/bin/python}"
-WORK=data/real_content
-VTEST="$WORK/vtest.avi"
-URL=https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data/vtest.avi
+case "$SET" in
+  dev)   NAME=vtest.avi;    URL=https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data/vtest.avi;          PREFIX="${3:-models/real_content}" ;;
+  fresh) NAME=cockatoo.mp4; URL=https://raw.githubusercontent.com/imageio/imageio-binaries/master/images/cockatoo.mp4; PREFIX="${3:-models/real_content_fresh}" ;;
+  retest) NAME=retest; PREFIX="${3:-models/real_content_retest}" ;;
+  *) echo "usage: $0 [dev|fresh|retest] [model.json] [output-prefix]" >&2; exit 2 ;;
+esac
 [ -x "$BIN" ] || { echo "missing $BIN - run scripts/build.sh first" >&2; exit 1; }
 command -v ffmpeg >/dev/null || { echo "the ffmpeg command-line tool is needed to build the test clips" >&2; exit 1; }
+WORK="data/real_content/work_$SET"
 mkdir -p "$WORK"
-if [ ! -s "$VTEST" ]; then
+VIDEO="data/real_content/$NAME"
+if [ "$SET" = retest ]; then
+  mkdir -p "$VIDEO"
+  for c in car-detection bottle-detection fruit-and-vegetable-detection; do
+    if [ ! -s "$VIDEO/$c.mp4" ]; then
+      echo "downloading $c.mp4"
+      curl -fsSL --retry 3 -o "$VIDEO/$c.mp4.part" "https://raw.githubusercontent.com/intel-iot-devkit/sample-videos/master/$c.mp4"
+      mv "$VIDEO/$c.mp4.part" "$VIDEO/$c.mp4"
+    fi
+  done
+elif [ ! -s "$VIDEO" ]; then
   echo "downloading $URL"
-  curl -fsSL --retry 3 -o "$VTEST.part" "$URL" && mv "$VTEST.part" "$VTEST"
+  curl -fsSL --retry 3 -o "$VIDEO.part" "$URL" && mv "$VIDEO.part" "$VIDEO"
 fi
-PYTHONPATH="$PWD/python" "$PY" -m mediasentry_ml.evaluate_real_content --vtest "$VTEST" --work "$WORK" \
-  --bin "$BIN" --model models/model.json --metrics models/metrics.json
+PYTHONPATH="$PWD/python" "$PY" -m mediasentry_ml.evaluate_real_content --set "$SET" --video "$VIDEO" \
+  --work "$WORK" --bin "$BIN" --model "$MODEL" --metrics "${METRICS:-models/metrics.json}" \
+  --out-json "$PREFIX.json" --out-md "$PREFIX.md" --video-prefix "${PREFIX}_video"

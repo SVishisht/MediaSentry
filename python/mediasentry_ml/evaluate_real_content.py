@@ -1,20 +1,19 @@
-"""Real camera content test, exactly as pre-registered in docs/PREREGISTRATION_REAL_CONTENT.md.
+"""Real camera content test, as pre-registered in docs/PREREGISTRATION_REAL_CONTENT.md ("dev"
+set) and docs/PREREGISTRATION_V3.md ("fresh" set).
 
-Part 1 scores the shipped model and the rule baseline on real photographs (CC0 / public-domain
-images bundled with scikit-image, plus three frames of OpenCV's vtest.avi) degraded by the
-dataset generator's own code, in the standard and the hard ranges.
+Part 1 scores a model and the rule baseline on real photographs (CC0 / public-domain / CC BY
+images bundled with scikit-image, scikit-learn and SciPy, plus frames of the set's video)
+degraded by the dataset generator's own code, in the standard and the hard ranges.
 
-Part 2 builds two clips from the real CCTV video vtest.avi (a clean one, and one with
-FFmpeg-made blur, dark, overexposed, black and frozen stretches at known times), analyzes both
-with `mediasentry analyze`, and scores them with `mediasentry_ml.evaluate_real` plus a freeze
-check.
+Part 2 builds two clips from the set's real video (OpenCV's vtest.avi CCTV clip, or imageio's
+cockatoo.mp4): a clean one, and one with FFmpeg-made blur, dark, overexposed, black and frozen
+stretches at known times. Both are analyzed with `mediasentry analyze` and scored with
+`mediasentry_ml.evaluate_real` plus a freeze check.
 
-Nothing is trained or tuned here. vtest.avi is downloaded to the work directory at run time and
-is never committed.
+Nothing is trained or tuned here. The videos are downloaded at run time and never committed.
 
 Usage (scripts/eval_real_content.sh):
-    python -m mediasentry_ml.evaluate_real_content --vtest data/real_content/vtest.avi \\
-        --work data/real_content --bin build/release/mediasentry
+    python -m mediasentry_ml.evaluate_real_content --set dev --video data/real_content/vtest.avi
 """
 
 from __future__ import annotations
@@ -37,18 +36,53 @@ from .evaluate_temporal import match_intervals
 from .export_model import load_model_json, predict_labels
 
 SEED = 20261120
-PHOTOS = ["brick", "camera", "chelsea", "coffee", "coins", "grass", "gravel", "rocket", "text"]
 TEXTURE_PHOTOS = {"brick", "grass", "gravel"}
-VTEST_STILL_FRAMES = [100, 400, 700]
-CLIP_FRAMES = 600
-CLIP_FPS = 10
-FREEZE = (52.0, 56.0)
-DEFECTS = [  # (label type, start s, end s, FFmpeg filter), fixed by the pre-registration
-    ("blurred", 8.0, 14.0, "gblur=sigma=4"),
-    ("dark", 20.0, 26.0, "lutyuv=y='16+(val-16)*0.30'"),
-    ("overexposed", 32.0, 38.0, "lutyuv=y='clip(16+(val-16)*2.6+40,16,235)'"),
-    ("black", 44.0, 48.0, "lutyuv=y=16:u=128:v=128"),
-]
+FILTERS = {"blurred": "gblur=sigma=4", "dark": "lutyuv=y='16+(val-16)*0.30'",
+           "overexposed": "lutyuv=y='clip(16+(val-16)*2.6+40,16,235)'", "black": "lutyuv=y=16:u=128:v=128"}
+# Fixed by docs/PREREGISTRATION_REAL_CONTENT.md ("dev": used to find the v2 problem) and
+# docs/PREREGISTRATION_V3.md ("fresh": first opened after that commit).
+SETS = {
+    "dev": {"photos": ["skimage:brick", "skimage:camera", "skimage:chelsea", "skimage:coffee", "skimage:coins",
+                       "skimage:grass", "skimage:gravel", "skimage:rocket", "skimage:text"],
+            "video_name": "vtest", "video_url": "https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data/vtest.avi",
+            "still_frames": [100, 400, 700], "clip_frames": 600,
+            "intervals": [("blurred", 8.0, 14.0), ("dark", 20.0, 26.0), ("overexposed", 32.0, 38.0), ("black", 44.0, 48.0)],
+            "freeze": (52.0, 56.0)},
+    "fresh": {"photos": ["sklearn:china.jpg", "sklearn:flower.jpg", "scipy:face", "scipy:ascent"],
+              "video_name": "cockatoo",
+              "video_url": "https://raw.githubusercontent.com/imageio/imageio-binaries/master/images/cockatoo.mp4",
+              "still_frames": [], "clip_frames": 280,
+              "intervals": [("blurred", 1.5, 3.5), ("dark", 4.5, 6.5), ("overexposed", 7.5, 9.5), ("black", 10.5, 12.0)],
+              "freeze": (12.5, 14.0)},
+    # docs/PREREGISTRATION_V3_RETEST.md: three clips, the first min(duration, 30 s) of each, with
+    # defect stretches given as fractions of that length.
+    "retest": {"photos": [], "still_frames": [],
+               "videos": ["car-detection", "bottle-detection", "fruit-and-vegetable-detection"],
+               "video_url": "https://raw.githubusercontent.com/intel-iot-devkit/sample-videos/master/{name}.mp4",
+               "max_seconds": 30.0,
+               "fractions": [("blurred", 0.10, 0.20), ("dark", 0.30, 0.40), ("overexposed", 0.50, 0.60),
+                             ("black", 0.70, 0.77)],
+               "freeze_fraction": (0.85, 0.95)},
+}
+
+
+def video_specs(cfg: dict, video: Path) -> list[tuple[dict, Path]]:
+    """One (spec, file) per source video; a spec has clip_frames, intervals and freeze in seconds."""
+    if "videos" not in cfg:
+        return [(cfg, video)]
+    out = []
+    for name in cfg["videos"]:
+        path = video / f"{name}.mp4"
+        cap = cv2.VideoCapture(str(path))
+        fps, n = cap.get(cv2.CAP_PROP_FPS), int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        cap.release()
+        frames = min(n, int(cfg["max_seconds"] * fps))
+        length = frames / fps
+        r = lambda x: round(x * length, 2)  # noqa: E731
+        out.append(({"video_name": name, "clip_frames": frames,
+                     "intervals": [(t, r(a), r(b)) for t, a, b in cfg["fractions"]],
+                     "freeze": (r(cfg["freeze_fraction"][0]), r(cfg["freeze_fraction"][1]))}, path))
+    return out
 
 
 def prepare(img: np.ndarray) -> np.ndarray:
@@ -64,26 +98,37 @@ def prepare(img: np.ndarray) -> np.ndarray:
     return cv2.resize(img, size, interpolation=interp)
 
 
-def load_sources(vtest: Path) -> list[tuple[str, np.ndarray, int]]:
-    import skimage.data as skd
-
-    out = []
-    for name in PHOTOS:
+def _photo(spec: str) -> tuple[str, np.ndarray]:
+    source, name = spec.split(":", 1)
+    if source == "skimage":
+        import skimage.data as skd
         rgb = getattr(skd, name)()
-        img = rgb if rgb.ndim == 2 else cv2.cvtColor(rgb[..., :3], cv2.COLOR_RGB2BGR)
-        out.append((name, img, max(img.shape[:2])))
-    cap = cv2.VideoCapture(str(vtest))
-    frames = {}
-    i = 0
-    while i <= max(VTEST_STILL_FRAMES):
-        ok, frame = cap.read()
-        if not ok:
-            raise SystemExit(f"{vtest}: could not read frame {i}")
-        if i in VTEST_STILL_FRAMES:
-            frames[i] = frame
-        i += 1
-    cap.release()
-    out += [(f"vtest_f{i}", frames[i], 768) for i in VTEST_STILL_FRAMES]
+    elif source == "sklearn":
+        from sklearn.datasets import load_sample_image
+        rgb = load_sample_image(name)
+        name = name.rsplit(".", 1)[0]
+    elif source == "scipy":
+        import scipy.datasets as sd
+        rgb = getattr(sd, name)()
+    else:
+        raise ValueError(spec)
+    img = rgb if rgb.ndim == 2 else cv2.cvtColor(rgb[..., :3], cv2.COLOR_RGB2BGR)
+    return name, img
+
+
+def load_sources(cfg: dict, video: Path) -> list[tuple[str, np.ndarray, int]]:
+    out = [(n, img, max(img.shape[:2])) for n, img in map(_photo, cfg["photos"])]
+    if cfg["still_frames"]:
+        cap = cv2.VideoCapture(str(video))
+        frames = {}
+        for i in range(max(cfg["still_frames"]) + 1):
+            ok, frame = cap.read()
+            if not ok:
+                raise SystemExit(f"{video}: could not read frame {i}")
+            if i in cfg["still_frames"]:
+                frames[i] = frame
+        cap.release()
+        out += [(f"{cfg['video_name']}_f{i}", frames[i], max(frames[i].shape[:2])) for i in cfg["still_frames"]]
     return out
 
 
@@ -143,7 +188,7 @@ def part1(sources, work: Path, bin_path: str, model: dict, thresholds) -> dict:
             for label, v, kind, severity, vseed, img in gd.scene_variants(clean_f, SEED, idx, gd.VARIANTS_PER_CLASS, hard):
                 fn = f"{name}_{label}_{v}.png"
                 cv2.imwrite(str(img_dir / fn), img, [cv2.IMWRITE_PNG_COMPRESSION, 1])
-                fam = "texture_photo" if name in TEXTURE_PHOTOS else ("cctv_frame" if name.startswith("vtest") else "photo")
+                fam = "texture_photo" if name in TEXTURE_PHOTOS else ("video_frame" if "_f" in name else "photo")
                 rows.append({"image_path": f"{tag}/{fn}", "scene_id": name, "family": fam, "label": label,
                              "severity": f"{severity:.4f}", "defect_kind": kind, "seed": str(vseed),
                              "generator_version": gd.GENERATOR_VERSION})
@@ -163,8 +208,8 @@ def part1(sources, work: Path, bin_path: str, model: dict, thresholds) -> dict:
         results[tag] = {
             "n_images": int(len(t)),
             "model": score(t.labels, ym), "baseline": score(t.labels, yb),
-            "texture_photos": {"model": score(t.labels[texture], ym[texture]),
-                               "baseline": score(t.labels[texture], yb[texture])},
+            "texture_photos": ({"model": score(t.labels[texture], ym[texture]),
+                                "baseline": score(t.labels[texture], yb[texture])} if texture.any() else None),
             "other": {"model": score(t.labels[~texture], ym[~texture]),
                       "baseline": score(t.labels[~texture], yb[~texture])},
             "per_photo": per_photo,
@@ -173,53 +218,67 @@ def part1(sources, work: Path, bin_path: str, model: dict, thresholds) -> dict:
             "kept": kept, **results}
 
 
-def build_clip(vtest: Path, out: Path, defects: bool) -> None:
-    cap = cv2.VideoCapture(str(vtest))
-    frames = []
-    for _ in range(CLIP_FRAMES):
-        ok, f = cap.read()
-        if not ok:
-            raise SystemExit(f"{vtest}: shorter than {CLIP_FRAMES} frames")
-        frames.append(f)
-    cap.release()
-    if defects:
-        a, b = int(FREEZE[0] * CLIP_FPS), int(FREEZE[1] * CLIP_FPS)
-        for i in range(a, b):
-            frames[i] = frames[a]
-    h, w = frames[0].shape[:2]
+def build_clip(cfg: dict, video: Path, out: Path, defects: bool) -> None:
+    """Streams the first clip_frames frames into FFmpeg (constant memory)."""
+    cap = cv2.VideoCapture(str(video))
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    a, b = (round(cfg["freeze"][0] * fps), round(cfg["freeze"][1] * fps)) if defects else (-1, -1)
     vf = ["format=yuv420p"]
     if defects:
-        vf += [f"{flt}:enable='between(t,{s},{e})'" for _, s, e, flt in DEFECTS]
+        vf += [f"{FILTERS[t]}:enable='between(t,{s},{e})'" for t, s, e in cfg["intervals"]]
     cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}",
-           "-r", str(CLIP_FPS), "-i", "-", "-vf", ",".join(vf), "-c:v", "libx264", "-crf", "18",
+           "-r", f"{fps:g}", "-i", "-", "-vf", ",".join(vf), "-c:v", "libx264", "-crf", "18",
            "-pix_fmt", "yuv420p", str(out)]
-    proc = subprocess.run(cmd, input=b"".join(f.tobytes() for f in frames), capture_output=True)
-    if proc.returncode != 0:
-        raise SystemExit(f"ffmpeg failed: {proc.stderr.decode().strip()}")
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    held = None
+    try:
+        for i in range(cfg["clip_frames"]):
+            ok, f = cap.read()
+            if not ok:
+                raise SystemExit(f"{video}: shorter than {cfg['clip_frames']} frames")
+            if i == a:
+                held = f
+            if a <= i < b and held is not None:
+                f = held
+            proc.stdin.write(f.tobytes())
+    finally:
+        cap.release()
+        proc.stdin.close()
+        err = proc.stderr.read().decode()
+        if proc.wait() != 0:
+            raise SystemExit(f"ffmpeg failed: {err.strip()}")
 
 
-def part2(vtest: Path, work: Path, bin_path: str, model_path: str, metrics_path: str, out_prefix: Path) -> dict:
+def part2(cfg: dict, video: Path, work: Path, bin_path: str, model_path: str, metrics_path: str,
+          out_prefix: Path) -> dict:
     clips = work / "video"
     clips.mkdir(parents=True, exist_ok=True)
-    build_clip(vtest, clips / "vtest_clean.mp4", False)
-    build_clip(vtest, clips / "vtest_defects.mp4", True)
-    labels = {"clips": [
-        {"file": "vtest_clean.mp4", "whole": "usable"},
-        {"file": "vtest_defects.mp4", "intervals": [
-            {"type": t, "start_seconds": s, "end_seconds": e} for t, s, e, _ in DEFECTS]},
-    ]}
+    specs = video_specs(cfg, video)
+    labels = {"clips": []}
+    for spec, path in specs:
+        v = spec["video_name"]
+        build_clip(spec, path, clips / f"{v}_clean.mp4", False)
+        build_clip(spec, path, clips / f"{v}_defects.mp4", True)
+        labels["clips"] += [
+            {"file": f"{v}_clean.mp4", "whole": "usable"},
+            {"file": f"{v}_defects.mp4", "intervals": [
+                {"type": t, "start_seconds": s, "end_seconds": e} for t, s, e in spec["intervals"]]}]
+    v = "+".join(spec["video_name"] for spec, _ in specs)
     (clips / "labels.json").write_text(json.dumps(labels, indent=2))
     evaluate_real.main([
         "--clips-dir", str(clips), "--labels", str(clips / "labels.json"), "--reports-dir", str(clips / "reports"),
         "--model", model_path, "--metrics", metrics_path, "--bin", bin_path,
         "--out-json", str(out_prefix.with_suffix(".json")), "--out-md", str(out_prefix.with_suffix(".md")),
-        "--title", "MediaSentry on real CCTV video with known defects",
-        "--description", "Real camera content (OpenCV's vtest.avi, a fixed CCTV view of people walking) with "
-                         "defects added by FFmpeg filters at known times, as pre-registered in "
-                         "docs/PREREGISTRATION_REAL_CONTENT.md. The defects are made by code; the content is real.",
+        "--title", f"MediaSentry on real video ({v}) with known defects",
+        "--description", f"Real camera content ({v}) with defects added by FFmpeg filters at known times, as "
+                         "pre-registered in docs/PREREGISTRATION_REAL_CONTENT.md / docs/PREREGISTRATION_V3.md. "
+                         "The defects are made by code; the content is real.",
     ])
     freeze = {}
-    for name, truth in (("vtest_clean", []), ("vtest_defects", [FREEZE])):
+    pairs = [(f"{spec['video_name']}_{kind}", truth) for spec, _ in specs
+             for kind, truth in (("clean", []), ("defects", [spec["freeze"]]))]
+    for name, truth in pairs:
         rep = json.loads((clips / "reports" / f"{name}.json").read_text())
         t0 = rep["frames"]["first_timestamp_seconds"]
         det = [(f["start_seconds"] - t0, f["end_seconds"] - t0) for f in rep["freeze_intervals"]]
@@ -232,7 +291,9 @@ def part2(vtest: Path, work: Path, bin_path: str, model_path: str, metrics_path:
                         "static_scene_risk": rep["temporal"]["static_scene_risk"],
                         "median_difference_outside_freezes": rep["temporal"]["median_difference_outside_freezes"],
                         "warnings": rep["warnings"]}
-    return {"frame_scores": json.loads(out_prefix.with_suffix(".json").read_text()), "freeze": freeze}
+    return {"frame_scores": json.loads(out_prefix.with_suffix(".json").read_text()), "freeze": freeze,
+            "videos": [{"name": spec["video_name"], "clip_frames": spec["clip_frames"],
+                        "intervals": spec["intervals"], "freeze": spec["freeze"]} for spec, _ in specs]}
 
 
 def f4(x) -> str:
@@ -241,36 +302,42 @@ def f4(x) -> str:
 
 def render(res: dict) -> str:
     p1, p2 = res["photos"], res["video"]
-    L = ["# MediaSentry on real camera content", "",
-         "Pre-registered in `docs/PREREGISTRATION_REAL_CONTENT.md` (committed before any scoring). "
+    title = {"dev": "seen set, used to find the v2 problem", "fresh": "fresh set, first opened for the v3 decision",
+             "retest": "video re-test for the v3 decision"}[res["set"]]
+    L = [f"# MediaSentry on real camera content ({title})", "",
+         f"Pre-registered in `{res['preregistration']}` (committed before any scoring). "
          f"Model `{res['model_version']}`, trained on synthetic images only; nothing here was tuned. "
          "The pictures are real; the defects are added by code with known parameters, so labels are exact. "
          "This is not a test of defects produced by a real camera (that is the phone test in "
          "`docs/REPRODUCING.md`).", "",
-         "## Part 1: real photographs", "",
+         ]
+    if p1 is not None:
+        L += ["## Part 1: real photographs", "",
          "Sources (prepared to a 640 px longer side; `native` is the original longer side, so values "
          "below 640 were enlarged):", "",
          _table(["image", "native px", "clean edge_density", "clean luma_mean", "used"],
                 [[n, str(v["native_long_side"]), f"{v['edge_density']:.4f}", f"{v['luma_mean']:.3f}",
                   "yes" if v["excluded"] is None else f"no: {v['excluded']}"] for n, v in p1["sources"].items()]), ""]
-    for tag in ("standard", "hard"):
+    for tag in (("standard", "hard") if p1 is not None else ()):
         r = p1[tag]
         L += [f"### {tag.capitalize()} ranges ({r['n_images']} images)", "",
               _table(["subset", "model macro-F1", "baseline macro-F1", "model accuracy", "baseline accuracy"],
                      [[name, f4(r_[0]["model"]["macro_f1"]), f4(r_[0]["baseline"]["macro_f1"]),
                        f4(r_[0]["model"]["accuracy"]), f4(r_[0]["baseline"]["accuracy"])]
                       for name, r_ in (("all", (r,)), ("texture photos (brick, grass, gravel)", (r["texture_photos"],)),
-                                       ("other photos and CCTV frames", (r["other"],)))]), "",
+                                       ("other photos and video frames", (r["other"],))) if r_[0] is not None]), "",
               "Model:", "", _metrics_table(r["model"]), "", _confusion_table(r["model"]), "",
               "Usable images per source (4 each):", "",
               _table(["image", "model usable recall", "baseline usable recall", "model calls them"],
                      [[n, f"{v['usable_recall_model']:.2f}", f"{v['usable_recall_baseline']:.2f}",
                        ", ".join(v["usable_predicted_as_model"]) or "-"] for n, v in r["per_photo"].items()]), ""]
     fs, fz = p2["frame_scores"], p2["freeze"]
-    L += ["## Part 2: real CCTV video", "",
-          "Two 60 s clips from `vtest.avi` (768x576, 10 fps): clean, and with FFmpeg-made defects at "
-          "8-14 s blur, 20-26 s dark, 32-38 s overexposed, 44-48 s black, 52-56 s frozen. "
-          "Full frame-level tables: `models/real_content_video.md`.", "",
+    L += ["## Part 2: real video", ""]
+    for vid in p2["videos"]:
+        spans = ", ".join(f"{s:g}-{e:g} s {t}" for t, s, e in vid["intervals"])
+        L += [f"- `{vid['name']}` ({vid['clip_frames']} frames): a clean clip, and one with FFmpeg-made defects "
+              f"({spans}, {vid['freeze'][0]:g}-{vid['freeze'][1]:g} s frozen)."]
+    L += ["", f"Full frame-level tables: `{res['video_tables']}`.", "",
           _table(["", "accuracy", f"macro-F1 ({len(fs['classes_present'])} classes present)"],
                  [["model", f4(fs["model"]["accuracy"]), f4(fs["model"]["macro_f1_present_classes"])],
                   ["baseline", f4(fs["baseline"]["accuracy"]), f4(fs["baseline"]["macro_f1_present_classes"])]]), "",
@@ -290,7 +357,8 @@ def render(res: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--vtest", required=True)
+    ap.add_argument("--set", choices=sorted(SETS), default="dev")
+    ap.add_argument("--video", required=True, help="the set's source video (downloaded by the script)")
     ap.add_argument("--work", default="data/real_content")
     ap.add_argument("--bin", default="build/release/mediasentry")
     ap.add_argument("--model", default="models/model.json")
@@ -304,15 +372,20 @@ def main(argv: list[str] | None = None) -> int:
     model = load_model_json(a.model)
     metrics = json.loads(Path(a.metrics).read_text())
     thresholds = baseline_rules.BaselineThresholds(**metrics["baseline"]["thresholds"])
-    res = {"schema": "mediasentry.real-content-eval/1", "preregistration": "docs/PREREGISTRATION_REAL_CONTENT.md",
+    cfg = SETS[a.set]
+    res = {"schema": "mediasentry.real-content-eval/1", "set": a.set,
+           "preregistration": "docs/PREREGISTRATION_REAL_CONTENT.md" if a.set == "dev" else "docs/PREREGISTRATION_V3.md",
            "model_version": model["model_version"], "seed": SEED, "classes": CLASSES,
-           "photos": part1(load_sources(Path(a.vtest)), work, a.bin, model, thresholds),
-           "video": part2(Path(a.vtest), work, a.bin, a.model, a.metrics, Path(a.video_prefix))}
+           "video_tables": str(Path(a.video_prefix).with_suffix(".md")),
+           "photos": part1(load_sources(cfg, Path(a.video)), work, a.bin, model, thresholds) if cfg["photos"] else None,
+           "video": part2(cfg, Path(a.video), work, a.bin, a.model, a.metrics, Path(a.video_prefix))}
     write_json(a.out_json, res)
     Path(a.out_md).write_text(render(res))
-    s, h = res["photos"]["standard"], res["photos"]["hard"]
-    print(f"photos standard: model {s['model']['macro_f1']:.4f} / baseline {s['baseline']['macro_f1']:.4f}; "
-          f"hard: model {h['model']['macro_f1']:.4f} / baseline {h['baseline']['macro_f1']:.4f}; wrote {a.out_md}")
+    if res["photos"] is not None:
+        s, h = res["photos"]["standard"], res["photos"]["hard"]
+        print(f"photos standard: model {s['model']['macro_f1']:.4f} / baseline {s['baseline']['macro_f1']:.4f}; "
+              f"hard: model {h['model']['macro_f1']:.4f} / baseline {h['baseline']['macro_f1']:.4f}")
+    print(f"video: model accuracy {res['video']['frame_scores']['model']['accuracy']:.4f}; wrote {a.out_md}")
     return 0
 
 
