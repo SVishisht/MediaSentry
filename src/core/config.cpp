@@ -55,6 +55,14 @@ void AnalysisConfig::validate() const {
     usage("segment_min_seconds must be in [0, 3600]");
   if (!(segment_gap_seconds >= 0.0 && segment_gap_seconds <= 3600.0))
     usage("segment_gap_seconds must be in [0, 3600]");
+  if (!(relative_blur_window_seconds > 0.0 && relative_blur_window_seconds <= 3600.0))
+    usage("relative_blur_window_seconds must be in (0, 3600]");
+  if (!(relative_blur_drop_factor > 1.0 && relative_blur_drop_factor <= 1e6))
+    usage("relative_blur_drop_factor must be in (1, 1e6]");
+  if (!(relative_blur_floor_laplacian >= 0.0 && relative_blur_floor_laplacian <= 1e9))
+    usage("relative_blur_floor_laplacian must be in [0, 1e9]");
+  if (relative_blur_min_reference < 1 || relative_blur_min_reference > 100000)
+    usage("relative_blur_min_reference must be in [1, 100000]");
   if (threads < 0 || threads > 64) usage("--threads must be in [1, 64]");
   if (decoder_threads < 0 || decoder_threads > 64) usage("--decoder-threads must be in [1, 64]");
   if (queue_capacity < 1 || queue_capacity > 1024) usage("queue_capacity must be in [1, 1024]");
@@ -82,6 +90,14 @@ void AnalysisConfig::apply_json(const nlohmann::json& j, const std::string& sour
       black_fraction_threshold = get_number(v, k, source);
     else if (k == "segment_min_seconds") segment_min_seconds = get_number(v, k, source);
     else if (k == "segment_gap_seconds") segment_gap_seconds = get_number(v, k, source);
+    else if (k == "relative_blur") relative_blur = get_bool(v, k, source);
+    else if (k == "relative_blur_window_seconds")
+      relative_blur_window_seconds = get_number(v, k, source);
+    else if (k == "relative_blur_drop_factor") relative_blur_drop_factor = get_number(v, k, source);
+    else if (k == "relative_blur_floor_laplacian")
+      relative_blur_floor_laplacian = get_number(v, k, source);
+    else if (k == "relative_blur_min_reference")
+      relative_blur_min_reference = static_cast<int>(get_integer(v, k, source));
     else if (k == "threads") threads = static_cast<int>(get_integer(v, k, source));
     else if (k == "decoder_threads") decoder_threads = static_cast<int>(get_integer(v, k, source));
     else if (k == "queue_capacity") queue_capacity = static_cast<int>(get_integer(v, k, source));
@@ -113,6 +129,11 @@ nlohmann::ordered_json AnalysisConfig::to_json() const {
   j["black_fraction_threshold"] = black_fraction_threshold;
   j["segment_min_seconds"] = segment_min_seconds;
   j["segment_gap_seconds"] = segment_gap_seconds;
+  j["relative_blur"] = relative_blur;
+  j["relative_blur_window_seconds"] = relative_blur_window_seconds;
+  j["relative_blur_drop_factor"] = relative_blur_drop_factor;
+  j["relative_blur_floor_laplacian"] = relative_blur_floor_laplacian;
+  j["relative_blur_min_reference"] = relative_blur_min_reference;
   j["include_frames"] = include_frames;
   j["include_path"] = include_path;
   return j;

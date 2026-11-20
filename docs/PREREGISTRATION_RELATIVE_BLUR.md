@@ -69,3 +69,19 @@ was analyzed:
 | `person-bicycle-car-detection.mp4` | 768x432, 12 fps, 53.9 s | empty car park from above, one car passes; in focus, normal exposure, very little texture | yes |
 | `worker-zone-detection.mp4` | 1920x1080, 59.94 fps, 75.9 s | warehouse floor with painted zones, a worker in a hi-vis vest walks; in focus, normal exposure | yes |
 
+
+## Result (run after the label check commit `0b61b47`)
+
+| rule | measured | result |
+|---|---|---|
+| 1. Final clips, frame accuracy on vs off (+0.20 needed) | off 0.4248, on **1.0000** (765 frames) | pass |
+| 2. Blurred interval matched in >= 2 of 3 defect clips | 3 of 3 (all 12 defect intervals matched) | pass |
+| 3. 72 synthetic evaluation clips: accuracy >= 0.99; freeze and black unchanged | 4,352 of 4,352 frames (1.0000); `models/temporal_metrics.json` overall results identical; the check changed 0 labels | pass |
+| 4. C++ agrees with the Python prototype on the development clips | 1,640 of 1,640 frames | pass |
+
+**The relative blur check ships switched on.** Files: `models/real_content_final.{json,md}` (on),
+`models/real_content_final_off.{json,md}` (off), with frame tables in the `_video` files.
+
+Not part of the rule, reported because it matters: the freeze detector reported 8 freeze
+intervals on the 3 clean final clips (static stretches with no motion, for example the empty car
+park) besides finding all 3 planted freezes. See D33.

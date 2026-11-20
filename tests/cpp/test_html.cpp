@@ -65,6 +65,7 @@ TEST(Html, PageIsSelfContainedAndListsEveryInterval) {
   EXPECT_EQ(count(html, "<title>black "), r.at("black_segments").size());
   EXPECT_EQ(count(html, " s: "), r.at("frame_records").size());
   EXPECT_NE(html.find("synthetic images only"), std::string::npos);
+  EXPECT_NE(html.find("a motionless scene looks frozen"), std::string::npos);
 }
 
 TEST(Html, HostileFileNameIsEscaped) {

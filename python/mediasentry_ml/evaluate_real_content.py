@@ -63,6 +63,14 @@ SETS = {
                "fractions": [("blurred", 0.10, 0.20), ("dark", 0.30, 0.40), ("overexposed", 0.50, 0.60),
                              ("black", 0.70, 0.77)],
                "freeze_fraction": (0.85, 0.95)},
+    # docs/PREREGISTRATION_RELATIVE_BLUR.md: final test, same construction as the re-test.
+    "final": {"photos": [], "still_frames": [],
+              "videos": ["store-aisle-detection", "person-bicycle-car-detection", "worker-zone-detection"],
+              "video_url": "https://raw.githubusercontent.com/intel-iot-devkit/sample-videos/master/{name}.mp4",
+              "max_seconds": 30.0,
+              "fractions": [("blurred", 0.10, 0.20), ("dark", 0.30, 0.40), ("overexposed", 0.50, 0.60),
+                            ("black", 0.70, 0.77)],
+              "freeze_fraction": (0.85, 0.95)},
 }
 
 
@@ -251,7 +259,7 @@ def build_clip(cfg: dict, video: Path, out: Path, defects: bool) -> None:
 
 
 def part2(cfg: dict, video: Path, work: Path, bin_path: str, model_path: str, metrics_path: str,
-          out_prefix: Path) -> dict:
+          out_prefix: Path, analyze_config: str | None = None) -> dict:
     clips = work / "video"
     clips.mkdir(parents=True, exist_ok=True)
     specs = video_specs(cfg, video)
@@ -270,6 +278,7 @@ def part2(cfg: dict, video: Path, work: Path, bin_path: str, model_path: str, me
         "--clips-dir", str(clips), "--labels", str(clips / "labels.json"), "--reports-dir", str(clips / "reports"),
         "--model", model_path, "--metrics", metrics_path, "--bin", bin_path,
         "--out-json", str(out_prefix.with_suffix(".json")), "--out-md", str(out_prefix.with_suffix(".md")),
+        *(["--analyze-config", analyze_config] if analyze_config else []),
         "--title", f"MediaSentry on real video ({v}) with known defects",
         "--description", f"Real camera content ({v}) with defects added by FFmpeg filters at known times, as "
                          "pre-registered in docs/PREREGISTRATION_REAL_CONTENT.md / docs/PREREGISTRATION_V3.md. "
@@ -303,7 +312,10 @@ def f4(x) -> str:
 def render(res: dict) -> str:
     p1, p2 = res["photos"], res["video"]
     title = {"dev": "seen set, used to find the v2 problem", "fresh": "fresh set, first opened for the v3 decision",
-             "retest": "video re-test for the v3 decision"}[res["set"]]
+             "retest": "video re-test for the v3 decision",
+             "final": "final test for the relative blur check"}[res["set"]]
+    if res.get("analyze_config"):
+        title += f"; analyze config {json.dumps(res['analyze_config'])}"
     L = [f"# MediaSentry on real camera content ({title})", "",
          f"Pre-registered in `{res['preregistration']}` (committed before any scoring). "
          f"Model `{res['model_version']}`, trained on synthetic images only; nothing here was tuned. "
@@ -366,6 +378,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out-json", default="models/real_content_metrics.json")
     ap.add_argument("--out-md", default="models/real_content_evaluation.md")
     ap.add_argument("--video-prefix", default="models/real_content_video")
+    ap.add_argument("--analyze-config", default=None, help="JSON config for `mediasentry analyze` (e.g. relative_blur off)")
     a = ap.parse_args(argv)
     work = Path(a.work)
     work.mkdir(parents=True, exist_ok=True)
@@ -374,11 +387,14 @@ def main(argv: list[str] | None = None) -> int:
     thresholds = baseline_rules.BaselineThresholds(**metrics["baseline"]["thresholds"])
     cfg = SETS[a.set]
     res = {"schema": "mediasentry.real-content-eval/1", "set": a.set,
-           "preregistration": "docs/PREREGISTRATION_REAL_CONTENT.md" if a.set == "dev" else "docs/PREREGISTRATION_V3.md",
+           "preregistration": {"dev": "docs/PREREGISTRATION_REAL_CONTENT.md", "fresh": "docs/PREREGISTRATION_V3.md",
+                               "retest": "docs/PREREGISTRATION_V3_RETEST.md",
+                               "final": "docs/PREREGISTRATION_RELATIVE_BLUR.md"}[a.set],
            "model_version": model["model_version"], "seed": SEED, "classes": CLASSES,
            "video_tables": str(Path(a.video_prefix).with_suffix(".md")),
            "photos": part1(load_sources(cfg, Path(a.video)), work, a.bin, model, thresholds) if cfg["photos"] else None,
-           "video": part2(cfg, Path(a.video), work, a.bin, a.model, a.metrics, Path(a.video_prefix))}
+           "analyze_config": json.loads(Path(a.analyze_config).read_text()) if a.analyze_config else {},
+           "video": part2(cfg, Path(a.video), work, a.bin, a.model, a.metrics, Path(a.video_prefix), a.analyze_config)}
     write_json(a.out_json, res)
     Path(a.out_md).write_text(render(res))
     if res["photos"] is not None:

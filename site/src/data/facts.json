@@ -1,0 +1,217 @@
+{
+ "model_version": "lr-b2383c5e2efc-s20261117",
+ "real_video": {
+  "sets": [
+   {
+    "name": "A CCTV camera",
+    "what": "1 video, 2 clips",
+    "role": "used to find the problem",
+    "off": {
+     "file": "models/archive/v2/real_content.json",
+     "frames": 555,
+     "accuracy": 0.16756756756756758,
+     "clean_usable": 3,
+     "clean_total": 465,
+     "defects_found": 3,
+     "defects_total": 4,
+     "planted_freezes_found": 1,
+     "false_freezes_clean": 1,
+     "clean_clips": 1
+    },
+    "on": {
+     "file": "models/real_content.json",
+     "frames": 555,
+     "accuracy": 1.0,
+     "clean_usable": 465,
+     "clean_total": 465,
+     "defects_found": 4,
+     "defects_total": 4,
+     "planted_freezes_found": 1,
+     "false_freezes_clean": 1,
+     "clean_clips": 1
+    }
+   },
+   {
+    "name": "A defocused close-up",
+    "what": "1 video, 2 clips",
+    "role": "used to choose settings",
+    "off": {
+     "file": "models/archive/v2/real_content_fresh.json",
+     "frames": 102,
+     "accuracy": 0.20588235294117646,
+     "clean_usable": 0,
+     "clean_total": 81,
+     "defects_found": 3,
+     "defects_total": 4,
+     "planted_freezes_found": 1,
+     "false_freezes_clean": 0,
+     "clean_clips": 1
+    },
+    "on": {
+     "file": "models/real_content_fresh.json",
+     "frames": 102,
+     "accuracy": 0.9411764705882353,
+     "clean_usable": 77,
+     "clean_total": 81,
+     "defects_found": 3,
+     "defects_total": 4,
+     "planted_freezes_found": 1,
+     "false_freezes_clean": 0,
+     "clean_clips": 1
+    }
+   },
+   {
+    "name": "Car park, bottles, produce",
+    "what": "3 videos, 6 clips",
+    "role": "used to choose settings",
+    "off": {
+     "file": "models/archive/v2/real_content_retest.json",
+     "frames": 765,
+     "accuracy": 0.12418300653594772,
+     "clean_usable": 0,
+     "clean_total": 660,
+     "defects_found": 8,
+     "defects_total": 12,
+     "planted_freezes_found": 3,
+     "false_freezes_clean": 5,
+     "clean_clips": 3
+    },
+    "on": {
+     "file": "models/real_content_retest.json",
+     "frames": 765,
+     "accuracy": 0.9869281045751634,
+     "clean_usable": 660,
+     "clean_total": 660,
+     "defects_found": 11,
+     "defects_total": 12,
+     "planted_freezes_found": 3,
+     "false_freezes_clean": 5,
+     "clean_clips": 3
+    }
+   },
+   {
+    "name": "Shop, car park, warehouse",
+    "what": "3 videos, 6 clips",
+    "role": "never seen before the test",
+    "off": {
+     "file": "models/real_content_final_off.json",
+     "frames": 765,
+     "accuracy": 0.42483660130718953,
+     "clean_usable": 220,
+     "clean_total": 660,
+     "defects_found": 10,
+     "defects_total": 12,
+     "planted_freezes_found": 3,
+     "false_freezes_clean": 8,
+     "clean_clips": 3
+    },
+    "on": {
+     "file": "models/real_content_final.json",
+     "frames": 765,
+     "accuracy": 1.0,
+     "clean_usable": 660,
+     "clean_total": 660,
+     "defects_found": 12,
+     "defects_total": 12,
+     "planted_freezes_found": 3,
+     "false_freezes_clean": 8,
+     "clean_clips": 3
+    }
+   }
+  ]
+ },
+ "real_photos": {
+  "source": "models/real_content.json",
+  "images": 220,
+  "macro_f1": 0.8784533618146678
+ },
+ "synthetic": {
+  "source": "models/metrics.json",
+  "test_images": 1080,
+  "test_macro_f1": 0.9898103922420031,
+  "baseline_test_macro_f1": 0.9898103922420031,
+  "hard_macro_f1": 0.8723977240762892,
+  "baseline_hard_macro_f1": 0.8179398616150053,
+  "images": 5400,
+  "scenes": 270
+ },
+ "temporal": {
+  "source": "models/temporal_metrics.json",
+  "clips": 72,
+  "overall": {
+   "frozen": {
+    "clips": 60,
+    "truth_intervals": 72,
+    "detected_intervals": 72,
+    "matched": 72,
+    "precision": 1.0,
+    "recall": 1.0,
+    "mean_start_error_seconds": 0.08684259259259274,
+    "mean_end_error_seconds": 0.09890277777777774,
+    "mean_boundary_error_seconds": 0.09287268518518524,
+    "max_boundary_error_seconds": 0.20000000000000107,
+    "mean_iou": 0.9035334097325544
+   },
+   "black": {
+    "clips": 60,
+    "truth_intervals": 24,
+    "detected_intervals": 24,
+    "matched": 24,
+    "precision": 1.0,
+    "recall": 1.0,
+    "mean_start_error_seconds": 0.07061111111111161,
+    "mean_end_error_seconds": 0.11440277777777795,
+    "mean_boundary_error_seconds": 0.09250694444444478,
+    "max_boundary_error_seconds": 0.1999999999999993,
+    "mean_iou": 0.8862472782926485
+   },
+   "blurred": {
+    "clips": 60,
+    "truth_intervals": 24,
+    "detected_intervals": 24,
+    "matched": 24,
+    "precision": 1.0,
+    "recall": 1.0,
+    "mean_start_error_seconds": 0.07213888888888885,
+    "mean_end_error_seconds": 0.10494444444444467,
+    "mean_boundary_error_seconds": 0.08854166666666675,
+    "max_boundary_error_seconds": 0.1999999999999993,
+    "mean_iou": 0.8907752989609152
+   },
+   "dark": {
+    "clips": 60,
+    "truth_intervals": 24,
+    "detected_intervals": 24,
+    "matched": 24,
+    "precision": 1.0,
+    "recall": 1.0,
+    "mean_start_error_seconds": 0.10154166666666659,
+    "mean_end_error_seconds": 0.10484722222222204,
+    "mean_boundary_error_seconds": 0.10319444444444431,
+    "max_boundary_error_seconds": 0.23066666666666613,
+    "mean_iou": 0.873379838163637
+   },
+   "overexposed": {
+    "clips": 60,
+    "truth_intervals": 24,
+    "detected_intervals": 24,
+    "matched": 24,
+    "precision": 1.0,
+    "recall": 1.0,
+    "mean_start_error_seconds": 0.07395833333333325,
+    "mean_end_error_seconds": 0.11715277777777733,
+    "mean_boundary_error_seconds": 0.09555555555555528,
+    "max_boundary_error_seconds": 0.20199999999999996,
+    "mean_iou": 0.8781162862615618
+   }
+  },
+  "false_freezes_on_moving_clips": 0
+ },
+ "speed": {
+  "source": "bench/results/matrix_720p_every_frame.json",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cores": 2,
+  "fps_2t": 275.05510525798684,
+  "realtime_2t": 9.168503508599562
+ }
+}

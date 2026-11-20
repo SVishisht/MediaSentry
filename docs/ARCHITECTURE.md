@@ -65,6 +65,9 @@ file --> VideoDecoder::read_frame  (every frame is decoded: inter-frame dependen
        signature difference to previous sample
           |
           v
+       relative blur check (usable vs blurry from the clip's own frames)
+          |
+          v
        detect_freezes + build_segments --> report builder --> atomic write
 ```
 
@@ -255,10 +258,22 @@ as all-zero and very large features), maximum absolute probability difference to
   reported as a freeze; it appears under `black_segments` and is counted in
   `temporal.suppressed_black_runs`. A run with a minority of black frames is reported with
   `overlaps_black: true`.
-- **Segments**: per defect class, frames with that predicted label are merged when they are
+- **Relative blur check** (`relative_blur`, on by default; `docs/PREREGISTRATION_RELATIVE_BLUR.md`):
+  an absolute sharpness score does not transfer between real scenes (a plain wall and a detailed
+  street differ by more than blur changes them), so for video the usable-vs-blurry decision is
+  made against the clip itself. For each frame the model calls `usable` or `blurry`, the
+  reference is the median `log1p(laplacian_var)` of the usable/blurry, non-black frames within
+  +-10 s (at least 5, else the model's label stands). The frame is `blurry` when it is more than
+  4x softer than that median, or when its Laplacian variance is below 5; otherwise `usable`.
+  Exposure and black labels come from the model unchanged. It runs after reordering, in
+  O(n x window) time; each frame record keeps `model_label` and `sharpness_drop`, and
+  `summary.relative_blur_changed_frames` counts the changes. A clip that is soft from start to
+  end has no sharper neighbours and is only caught by the floor.
+- **Segments**: per defect class, frames with that final label are merged when they are
   adjacent samples or at most `segment_gap_seconds` (0.5 s) apart; segments shorter than
   `segment_min_seconds` (0.4 s) are dropped. `mean_probability` averages the class probability
-  over every frame in the segment, bridged frames included.
+  over every frame in the segment, bridged frames included (for blurry segments decided by the
+  relative check this is still the model's probability, so it can be low).
 - Thresholds were tuned on clips with seeds 1-6 and evaluated on seeds 101-112
   (`docs/EVALUATION.md`).
 

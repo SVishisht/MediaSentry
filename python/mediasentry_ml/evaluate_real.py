@@ -66,9 +66,10 @@ def load_labels(path: Path) -> list[dict]:
     return clips
 
 
-def analyze(bin_path: str, model: str, clip: Path, report: Path) -> dict:
+def analyze(bin_path: str, model: str, clip: Path, report: Path, config: str | None = None) -> dict:
     report.parent.mkdir(parents=True, exist_ok=True)
-    proc = subprocess.run([bin_path, "analyze", str(clip), "--model", model, "--output", str(report), "--quiet"],
+    extra = ["--config", config] if config else []
+    proc = subprocess.run([bin_path, "analyze", str(clip), "--model", model, "--output", str(report), "--quiet", *extra],
                           capture_output=True, text=True)
     if proc.returncode != 0:
         raise SystemExit(f"analyze failed for {clip} (exit {proc.returncode}): {proc.stderr.strip()}")
@@ -101,6 +102,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out-json", required=True)
     parser.add_argument("--out-md", required=True)
     parser.add_argument("--title", default="MediaSentry on real footage")
+    parser.add_argument("--analyze-config", default=None, help="JSON config passed to `mediasentry analyze --config`")
     parser.add_argument("--description", default=None,
                         help="replaces the default intro paragraph (which assumes hand-labelled phone clips)")
     args = parser.parse_args(argv)
@@ -115,7 +117,8 @@ def main(argv: list[str] | None = None) -> int:
         path = Path(args.clips_dir) / clip["file"]
         if not path.is_file():
             raise SystemExit(f"missing clip {path}")
-        report = analyze(args.bin, args.model, path, Path(args.reports_dir) / (Path(clip["file"]).stem + ".json"))
+        report = analyze(args.bin, args.model, path, Path(args.reports_dir) / (Path(clip["file"]).stem + ".json"),
+                         args.analyze_config)
         if report["features"]["names"] != FEATURE_NAMES:
             raise SystemExit("feature names in the report differ from this Python package")
         frames = report["frame_records"]

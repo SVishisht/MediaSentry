@@ -1,0 +1,239 @@
+{
+  "schema": "mediasentry.real-eval/1",
+  "real_footage": true,
+  "model_version": "lr-b2383c5e2efc-s20261117",
+  "clips": 2,
+  "frames_scored": 555,
+  "margin_seconds": 0.5,
+  "classes_present": [
+    "usable",
+    "blurry",
+    "underexposed",
+    "overexposed",
+    "black_frame"
+  ],
+  "model": {
+    "n_samples": 555,
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "weighted_f1": 1.0,
+    "per_class": {
+      "usable": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 465
+      },
+      "blurry": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 25
+      },
+      "underexposed": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 25
+      },
+      "overexposed": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 25
+      },
+      "black_frame": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 15
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "usable",
+        "blurry",
+        "underexposed",
+        "overexposed",
+        "black_frame"
+      ],
+      "rows_true_cols_predicted": [
+        [
+          465,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          25,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          25,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          25,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          15
+        ]
+      ]
+    },
+    "macro_f1_present_classes": 1.0
+  },
+  "baseline": {
+    "n_samples": 555,
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "weighted_f1": 1.0,
+    "per_class": {
+      "usable": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 465
+      },
+      "blurry": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 25
+      },
+      "underexposed": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 25
+      },
+      "overexposed": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 25
+      },
+      "black_frame": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 15
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "usable",
+        "blurry",
+        "underexposed",
+        "overexposed",
+        "black_frame"
+      ],
+      "rows_true_cols_predicted": [
+        [
+          465,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          25,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          25,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          25,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          15
+        ]
+      ]
+    },
+    "macro_f1_present_classes": 1.0
+  },
+  "intervals": {
+    "blurred": {
+      "truth": 1,
+      "detected": 1,
+      "matched": 1,
+      "precision": 1.0,
+      "recall": 1.0,
+      "mean_boundary_error_seconds": 0.0
+    },
+    "dark": {
+      "truth": 1,
+      "detected": 1,
+      "matched": 1,
+      "precision": 1.0,
+      "recall": 1.0,
+      "mean_boundary_error_seconds": 0.0
+    },
+    "overexposed": {
+      "truth": 1,
+      "detected": 1,
+      "matched": 1,
+      "precision": 1.0,
+      "recall": 1.0,
+      "mean_boundary_error_seconds": 0.0
+    },
+    "black": {
+      "truth": 1,
+      "detected": 1,
+      "matched": 1,
+      "precision": 1.0,
+      "recall": 1.0,
+      "mean_boundary_error_seconds": 0.0
+    }
+  },
+  "per_clip": [
+    {
+      "file": "vtest_clean.mp4",
+      "frames_sampled": 300,
+      "frames_scored": 295,
+      "codec": "h264",
+      "size": "768x576",
+      "rotation_degrees": 0,
+      "warnings": []
+    },
+    {
+      "file": "vtest_defects.mp4",
+      "frames_sampled": 300,
+      "frames_scored": 260,
+      "codec": "h264",
+      "size": "768x576",
+      "rotation_degrees": 0,
+      "warnings": []
+    }
+  ]
+}

@@ -41,3 +41,20 @@ jobs:
         run: scripts/build.sh release
       - name: Tests (release, C++ and Python)
         run: scripts/test.sh
+
+  site:
+    # The landing page: lint and build site/dist/index.html from the committed data.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: "scripts/site.sh --build"
+        run: scripts/site.sh --build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mediasentry-site
+          path: site/dist/index.html

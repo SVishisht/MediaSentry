@@ -393,3 +393,20 @@ apt (now `scripts/setup_linux.sh`).
   failed rule 2 twice and was rejected. The archived files keep their numbers with this note.
   Lesson recorded: evaluation scripts must not read class ranges from code that the change
   under test edits.
+
+## D33. Relative blur check accepted; freezes on static real scenes stay a limitation
+
+- Context: `docs/PREREGISTRATION_RELATIVE_BLUR.md`. On three real clips not used before, frame
+  accuracy rose from 0.4248 (model only) to 1.0000 with the check on; synthetic results were
+  unchanged; the C++ implementation matched the prototype on every development frame.
+- Decision: `relative_blur` is on by default for video. The report keeps the model's own label
+  (`model_label`) and the sharpness drop for every frame, and counts the frames the check changed
+  (`summary.relative_blur_changed_frames`). `extract-features` and training are unaffected.
+- Limitation that remains: a whole clip that is soft from start to end (e.g. a defocused
+  close-up) has no sharper neighbours, so only the absolute floor (Laplacian variance 5) can flag
+  it. The cockatoo clip is one: its clean frames are scored usable.
+- Limitation that remains: the freeze detector cannot tell a frozen video from a real scene with
+  no motion. On the clean real clips it reported 8 freeze intervals (final test). It already
+  lowers confidence and raises `static_scene_risk` when a whole clip is static; static stretches
+  inside a moving clip are not distinguished. Fixing this needs a different signal (for example
+  sensor noise, which a frozen frame does not change), with its own pre-registered test.

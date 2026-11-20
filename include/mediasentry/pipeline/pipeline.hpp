@@ -31,6 +31,9 @@ struct FrameRecord {
   Prediction prediction;
   bool black = false;              // heuristic black flag
   double signature_diff = -1.0;    // difference to the previous sample; < 0 for the first
+  int model_label = 0;             // the classifier's own label (prediction.label is final)
+  bool sharpness_reference = false;  // true when the relative blur check had a reference
+  double sharpness_drop = 0.0;     // log1p(lap) minus the neighbours' median (if reference)
 };
 
 // Thread time spent in each stage, summed over all threads (so the total can exceed wall time
@@ -100,5 +103,12 @@ DecodeOnlyResult decode_only(const std::string& path, int decoder_threads,
 // Number of frame buffers the threaded pipeline may hold: queue_capacity + threads + 1
 // (queued frames, one per busy worker, one being converted by the decode thread).
 int pipeline_pool_size(int threads, int queue_capacity);
+
+// Relative blur check for video (docs/PREREGISTRATION_RELATIVE_BLUR.md). Sets model_label on
+// every frame; when config.relative_blur is on, re-decides usable vs blurry for frames the model
+// called usable or blurry, from their sharpness relative to neighbours within the window.
+// Frames must be in timestamp order. Called by analyze(); exposed for tests.
+void apply_relative_blur(std::vector<FrameRecord>& frames, const AnalysisConfig& config,
+                         const Model& model);
 
 }  // namespace mediasentry

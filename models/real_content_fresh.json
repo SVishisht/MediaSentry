@@ -1,0 +1,1086 @@
+{
+  "schema": "mediasentry.real-content-eval/1",
+  "set": "fresh",
+  "preregistration": "docs/PREREGISTRATION_V3.md",
+  "model_version": "lr-b2383c5e2efc-s20261117",
+  "seed": 20261120,
+  "classes": [
+    "usable",
+    "blurry",
+    "underexposed",
+    "overexposed",
+    "black_frame"
+  ],
+  "video_tables": "models/real_content_fresh_video.md",
+  "photos": {
+    "sources": {
+      "china": {
+        "native_long_side": 640,
+        "edge_density": 0.17982289227166276,
+        "luma_mean": 0.5675327323552372,
+        "excluded": null
+      },
+      "flower": {
+        "native_long_side": 640,
+        "edge_density": 0.045971165105386416,
+        "luma_mean": 0.25939305230288834,
+        "excluded": "luma_mean 0.259 outside [0.3, 0.7]"
+      },
+      "face": {
+        "native_long_side": 1024,
+        "edge_density": 0.23322591145833332,
+        "luma_mean": 0.44640886693218956,
+        "excluded": null
+      },
+      "ascent": {
+        "native_long_side": 512,
+        "edge_density": 0.100068359375,
+        "luma_mean": 0.34306264361213235,
+        "excluded": null
+      }
+    },
+    "kept": [
+      "china",
+      "face",
+      "ascent"
+    ],
+    "standard": {
+      "n_images": 60,
+      "model": {
+        "n_samples": 60,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "per_class": {
+          "usable": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          },
+          "blurry": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          },
+          "underexposed": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          },
+          "overexposed": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          },
+          "black_frame": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "usable",
+            "blurry",
+            "underexposed",
+            "overexposed",
+            "black_frame"
+          ],
+          "rows_true_cols_predicted": [
+            [
+              12,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              12,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              12,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              12,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              12
+            ]
+          ]
+        }
+      },
+      "baseline": {
+        "n_samples": 60,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "per_class": {
+          "usable": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          },
+          "blurry": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          },
+          "underexposed": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          },
+          "overexposed": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          },
+          "black_frame": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "usable",
+            "blurry",
+            "underexposed",
+            "overexposed",
+            "black_frame"
+          ],
+          "rows_true_cols_predicted": [
+            [
+              12,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              12,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              12,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              12,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              12
+            ]
+          ]
+        }
+      },
+      "texture_photos": null,
+      "other": {
+        "model": {
+          "n_samples": 60,
+          "accuracy": 1.0,
+          "macro_f1": 1.0,
+          "weighted_f1": 1.0,
+          "per_class": {
+            "usable": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            },
+            "blurry": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            },
+            "underexposed": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            },
+            "overexposed": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            },
+            "black_frame": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "usable",
+              "blurry",
+              "underexposed",
+              "overexposed",
+              "black_frame"
+            ],
+            "rows_true_cols_predicted": [
+              [
+                12,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                12,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                12,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                12
+              ]
+            ]
+          }
+        },
+        "baseline": {
+          "n_samples": 60,
+          "accuracy": 1.0,
+          "macro_f1": 1.0,
+          "weighted_f1": 1.0,
+          "per_class": {
+            "usable": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            },
+            "blurry": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            },
+            "underexposed": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            },
+            "overexposed": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            },
+            "black_frame": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "usable",
+              "blurry",
+              "underexposed",
+              "overexposed",
+              "black_frame"
+            ],
+            "rows_true_cols_predicted": [
+              [
+                12,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                12,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                12,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                12
+              ]
+            ]
+          }
+        }
+      },
+      "per_photo": {
+        "china": {
+          "usable_recall_model": 1.0,
+          "usable_recall_baseline": 1.0,
+          "usable_predicted_as_model": [],
+          "accuracy_model": 1.0
+        },
+        "face": {
+          "usable_recall_model": 1.0,
+          "usable_recall_baseline": 1.0,
+          "usable_predicted_as_model": [],
+          "accuracy_model": 1.0
+        },
+        "ascent": {
+          "usable_recall_model": 1.0,
+          "usable_recall_baseline": 1.0,
+          "usable_predicted_as_model": [],
+          "accuracy_model": 1.0
+        }
+      }
+    },
+    "hard": {
+      "n_images": 60,
+      "model": {
+        "n_samples": 60,
+        "accuracy": 0.6333333333333333,
+        "macro_f1": 0.621963405245139,
+        "weighted_f1": 0.621963405245139,
+        "per_class": {
+          "usable": {
+            "precision": 0.3076923076923077,
+            "recall": 0.6666666666666666,
+            "f1": 0.42105263157894735,
+            "support": 12
+          },
+          "blurry": {
+            "precision": 0.7333333333333333,
+            "recall": 0.9166666666666666,
+            "f1": 0.8148148148148148,
+            "support": 12
+          },
+          "underexposed": {
+            "precision": 1.0,
+            "recall": 0.4166666666666667,
+            "f1": 0.5882352941176471,
+            "support": 12
+          },
+          "overexposed": {
+            "precision": 1.0,
+            "recall": 0.16666666666666666,
+            "f1": 0.2857142857142857,
+            "support": 12
+          },
+          "black_frame": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "usable",
+            "blurry",
+            "underexposed",
+            "overexposed",
+            "black_frame"
+          ],
+          "rows_true_cols_predicted": [
+            [
+              8,
+              4,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              11,
+              0,
+              0,
+              0
+            ],
+            [
+              7,
+              0,
+              5,
+              0,
+              0
+            ],
+            [
+              10,
+              0,
+              0,
+              2,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              12
+            ]
+          ]
+        }
+      },
+      "baseline": {
+        "n_samples": 60,
+        "accuracy": 0.7333333333333333,
+        "macro_f1": 0.7452130325814537,
+        "weighted_f1": 0.7452130325814537,
+        "per_class": {
+          "usable": {
+            "precision": 0.3888888888888889,
+            "recall": 0.5833333333333334,
+            "f1": 0.4666666666666667,
+            "support": 12
+          },
+          "blurry": {
+            "precision": 0.6875,
+            "recall": 0.9166666666666666,
+            "f1": 0.7857142857142857,
+            "support": 12
+          },
+          "underexposed": {
+            "precision": 1.0,
+            "recall": 0.5833333333333334,
+            "f1": 0.7368421052631579,
+            "support": 12
+          },
+          "overexposed": {
+            "precision": 1.0,
+            "recall": 0.5833333333333334,
+            "f1": 0.7368421052631579,
+            "support": 12
+          },
+          "black_frame": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 12
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "usable",
+            "blurry",
+            "underexposed",
+            "overexposed",
+            "black_frame"
+          ],
+          "rows_true_cols_predicted": [
+            [
+              7,
+              5,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              11,
+              0,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              7,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0,
+              7,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              12
+            ]
+          ]
+        }
+      },
+      "texture_photos": null,
+      "other": {
+        "model": {
+          "n_samples": 60,
+          "accuracy": 0.6333333333333333,
+          "macro_f1": 0.621963405245139,
+          "weighted_f1": 0.621963405245139,
+          "per_class": {
+            "usable": {
+              "precision": 0.3076923076923077,
+              "recall": 0.6666666666666666,
+              "f1": 0.42105263157894735,
+              "support": 12
+            },
+            "blurry": {
+              "precision": 0.7333333333333333,
+              "recall": 0.9166666666666666,
+              "f1": 0.8148148148148148,
+              "support": 12
+            },
+            "underexposed": {
+              "precision": 1.0,
+              "recall": 0.4166666666666667,
+              "f1": 0.5882352941176471,
+              "support": 12
+            },
+            "overexposed": {
+              "precision": 1.0,
+              "recall": 0.16666666666666666,
+              "f1": 0.2857142857142857,
+              "support": 12
+            },
+            "black_frame": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "usable",
+              "blurry",
+              "underexposed",
+              "overexposed",
+              "black_frame"
+            ],
+            "rows_true_cols_predicted": [
+              [
+                8,
+                4,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                11,
+                0,
+                0,
+                0
+              ],
+              [
+                7,
+                0,
+                5,
+                0,
+                0
+              ],
+              [
+                10,
+                0,
+                0,
+                2,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                12
+              ]
+            ]
+          }
+        },
+        "baseline": {
+          "n_samples": 60,
+          "accuracy": 0.7333333333333333,
+          "macro_f1": 0.7452130325814537,
+          "weighted_f1": 0.7452130325814537,
+          "per_class": {
+            "usable": {
+              "precision": 0.3888888888888889,
+              "recall": 0.5833333333333334,
+              "f1": 0.4666666666666667,
+              "support": 12
+            },
+            "blurry": {
+              "precision": 0.6875,
+              "recall": 0.9166666666666666,
+              "f1": 0.7857142857142857,
+              "support": 12
+            },
+            "underexposed": {
+              "precision": 1.0,
+              "recall": 0.5833333333333334,
+              "f1": 0.7368421052631579,
+              "support": 12
+            },
+            "overexposed": {
+              "precision": 1.0,
+              "recall": 0.5833333333333334,
+              "f1": 0.7368421052631579,
+              "support": 12
+            },
+            "black_frame": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            }
+          },
+          "confusion_matrix": {
+            "labels": [
+              "usable",
+              "blurry",
+              "underexposed",
+              "overexposed",
+              "black_frame"
+            ],
+            "rows_true_cols_predicted": [
+              [
+                7,
+                5,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                11,
+                0,
+                0,
+                0
+              ],
+              [
+                5,
+                0,
+                7,
+                0,
+                0
+              ],
+              [
+                5,
+                0,
+                0,
+                7,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                12
+              ]
+            ]
+          }
+        }
+      },
+      "per_photo": {
+        "china": {
+          "usable_recall_model": 1.0,
+          "usable_recall_baseline": 1.0,
+          "usable_predicted_as_model": [],
+          "accuracy_model": 0.65
+        },
+        "face": {
+          "usable_recall_model": 0.75,
+          "usable_recall_baseline": 0.5,
+          "usable_predicted_as_model": [
+            "blurry"
+          ],
+          "accuracy_model": 0.7
+        },
+        "ascent": {
+          "usable_recall_model": 0.25,
+          "usable_recall_baseline": 0.25,
+          "usable_predicted_as_model": [
+            "blurry"
+          ],
+          "accuracy_model": 0.55
+        }
+      }
+    }
+  },
+  "video": {
+    "frame_scores": {
+      "schema": "mediasentry.real-eval/1",
+      "real_footage": true,
+      "model_version": "lr-b2383c5e2efc-s20261117",
+      "clips": 2,
+      "frames_scored": 102,
+      "margin_seconds": 0.5,
+      "classes_present": [
+        "usable",
+        "blurry",
+        "underexposed",
+        "overexposed",
+        "black_frame"
+      ],
+      "model": {
+        "n_samples": 102,
+        "accuracy": 0.9411764705882353,
+        "macro_f1": 0.9067857142857143,
+        "weighted_f1": 0.9450105042016808,
+        "per_class": {
+          "usable": {
+            "precision": 0.9746835443037974,
+            "recall": 0.9506172839506173,
+            "f1": 0.9625,
+            "support": 81
+          },
+          "blurry": {
+            "precision": 0.5,
+            "recall": 0.6666666666666666,
+            "f1": 0.5714285714285714,
+            "support": 6
+          },
+          "underexposed": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 6
+          },
+          "overexposed": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 6
+          },
+          "black_frame": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 3
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "usable",
+            "blurry",
+            "underexposed",
+            "overexposed",
+            "black_frame"
+          ],
+          "rows_true_cols_predicted": [
+            [
+              77,
+              4,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              4,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              6,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              6,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              3
+            ]
+          ]
+        },
+        "macro_f1_present_classes": 0.9067857142857143
+      },
+      "baseline": {
+        "n_samples": 102,
+        "accuracy": 0.20588235294117646,
+        "macro_f1": 0.6258064516129032,
+        "weighted_f1": 0.15464895635673623,
+        "per_class": {
+          "usable": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 81
+          },
+          "blurry": {
+            "precision": 0.06896551724137931,
+            "recall": 1.0,
+            "f1": 0.12903225806451613,
+            "support": 6
+          },
+          "underexposed": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 6
+          },
+          "overexposed": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 6
+          },
+          "black_frame": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 3
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "usable",
+            "blurry",
+            "underexposed",
+            "overexposed",
+            "black_frame"
+          ],
+          "rows_true_cols_predicted": [
+            [
+              0,
+              81,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              6,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              6,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              6,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              3
+            ]
+          ]
+        },
+        "macro_f1_present_classes": 0.6258064516129032
+      },
+      "intervals": {
+        "blurred": {
+          "truth": 1,
+          "detected": 1,
+          "matched": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "mean_boundary_error_seconds": null
+        },
+        "dark": {
+          "truth": 1,
+          "detected": 1,
+          "matched": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_boundary_error_seconds": 0.10000000000000009
+        },
+        "overexposed": {
+          "truth": 1,
+          "detected": 1,
+          "matched": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_boundary_error_seconds": 0.2999999999999998
+        },
+        "black": {
+          "truth": 1,
+          "detected": 1,
+          "matched": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_boundary_error_seconds": 0.05000000000000071
+        }
+      },
+      "per_clip": [
+        {
+          "file": "cockatoo_clean.mp4",
+          "frames_sampled": 70,
+          "frames_scored": 65,
+          "codec": "h264",
+          "size": "1280x720",
+          "rotation_degrees": 0,
+          "warnings": []
+        },
+        {
+          "file": "cockatoo_defects.mp4",
+          "frames_sampled": 70,
+          "frames_scored": 37,
+          "codec": "h264",
+          "size": "1280x720",
+          "rotation_degrees": 0,
+          "warnings": []
+        }
+      ]
+    },
+    "freeze": {
+      "cockatoo_clean": {
+        "truth": [],
+        "detected": [],
+        "confidences": [],
+        "matched": 0,
+        "boundary_errors_seconds": [],
+        "static_scene_risk": false,
+        "median_difference_outside_freezes": 0.07452001633986928,
+        "warnings": []
+      },
+      "cockatoo_defects": {
+        "truth": [
+          [
+            12.5,
+            14.0
+          ]
+        ],
+        "detected": [
+          [
+            12.600000000000001,
+            13.8
+          ]
+        ],
+        "confidences": [
+          0.9762655833938514
+        ],
+        "matched": 1,
+        "boundary_errors_seconds": [
+          0.10000000000000142,
+          0.1999999999999993
+        ],
+        "static_scene_risk": false,
+        "median_difference_outside_freezes": 0.07211414079520698,
+        "warnings": []
+      }
+    },
+    "videos": [
+      {
+        "name": "cockatoo",
+        "clip_frames": 280,
+        "intervals": [
+          [
+            "blurred",
+            1.5,
+            3.5
+          ],
+          [
+            "dark",
+            4.5,
+            6.5
+          ],
+          [
+            "overexposed",
+            7.5,
+            9.5
+          ],
+          [
+            "black",
+            10.5,
+            12.0
+          ]
+        ],
+        "freeze": [
+          12.5,
+          14.0
+        ]
+      }
+    ]
+  }
+}

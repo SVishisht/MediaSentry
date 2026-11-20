@@ -1,0 +1,174 @@
+@import "tailwindcss";
+
+/* Latin subsets only (SIL Open Font License), inlined into the single-file build. */
+@font-face {
+  font-family: "Archivo Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url("../node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+/* MediaSentry site tokens.
+   The verdict colours come from broadcast colour bars: each class MediaSentry reports owns one
+   bar. The page itself is a cool bezel grey; video lives in dark monitor panels. */
+@theme {
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --color-bezel: #e9ece9;
+  --color-bezel-deep: #dde1dd;
+  --color-ink: #121619;
+  --color-ink-soft: #4f585e;
+  --color-rule: #c4cac5;
+  --color-panel: #1b1f22;
+  --color-panel-raised: #262b2f;
+  --color-panel-line: #3a4146;
+  --color-on-panel: #e8ece9;
+  --color-on-panel-soft: #9aa4a8;
+
+  --color-usable: #3f9d4f;
+  --color-blurry: #b0449a;
+  --color-underexposed: #3550b8;
+  --color-overexposed: #d9b52b;
+  --color-black_frame: #050505;
+  --color-freeze: #22a3b5;
+
+  /* shadcn-style tokens that the Cult UI components expect */
+  --color-background: var(--color-bezel);
+  --color-foreground: var(--color-ink);
+  --color-border: var(--color-rule);
+  --color-muted: var(--color-bezel-deep);
+  --color-muted-foreground: var(--color-ink-soft);
+  --color-card: #f4f6f4;
+  --color-secondary: var(--color-bezel-deep);
+  --color-primary: var(--color-ink);
+  --color-primary-foreground: var(--color-bezel);
+  --radius: 14px;
+}
+
+:root {
+  color-scheme: light;
+  background: var(--color-bezel);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-variation-settings: "wdth" 100;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+}
+
+/* Headline type: the width axis does the work. Expanded for display, normal for reading. */
+.type-display {
+  font-variation-settings: "wdth" 125;
+  font-weight: 760;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+}
+
+.type-heading {
+  font-variation-settings: "wdth" 118;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.type-condensed {
+  font-variation-settings: "wdth" 72;
+}
+
+.prose-measure {
+  max-width: 62ch;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-freeze);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Range inputs used as scrubbers and sliders */
+input[type="range"].scrub {
+  appearance: none;
+  background: transparent;
+  width: 100%;
+  margin: 0;
+  cursor: ew-resize;
+}
+input[type="range"].scrub::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+input[type="range"].scrub::-moz-range-track {
+  height: 100%;
+  background: transparent;
+}
+input[type="range"].scrub::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  opacity: 0;
+}
+input[type="range"].scrub::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  opacity: 0;
+  border: 0;
+}
+
+input[type="range"].knob {
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"].knob::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--knob-track, var(--color-rule));
+}
+input[type="range"].knob::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--knob-track, var(--color-rule));
+}
+input[type="range"].knob::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  border: 3px solid var(--color-bezel);
+  box-shadow: 0 0 0 1px var(--color-ink);
+}
+input[type="range"].knob::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  border: 3px solid var(--color-bezel);
+  box-shadow: 0 0 0 1px var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

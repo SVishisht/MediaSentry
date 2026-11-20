@@ -1,0 +1,277 @@
+{
+  "schema": "mediasentry.real-eval/1",
+  "real_footage": true,
+  "model_version": "lr-b2383c5e2efc-s20261117",
+  "clips": 6,
+  "frames_scored": 765,
+  "margin_seconds": 0.5,
+  "classes_present": [
+    "usable",
+    "blurry",
+    "underexposed",
+    "overexposed",
+    "black_frame"
+  ],
+  "model": {
+    "n_samples": 765,
+    "accuracy": 0.9869281045751634,
+    "macro_f1": 0.9314285714285715,
+    "weighted_f1": 0.9865546218487394,
+    "per_class": {
+      "usable": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 660
+      },
+      "blurry": {
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571428571428571,
+        "support": 30
+      },
+      "underexposed": {
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "f1": 0.8,
+        "support": 30
+      },
+      "overexposed": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 30
+      },
+      "black_frame": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 15
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "usable",
+        "blurry",
+        "underexposed",
+        "overexposed",
+        "black_frame"
+      ],
+      "rows_true_cols_predicted": [
+        [
+          660,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          30,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          20,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          30,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          15
+        ]
+      ]
+    },
+    "macro_f1_present_classes": 0.9314285714285715
+  },
+  "baseline": {
+    "n_samples": 765,
+    "accuracy": 0.12418300653594772,
+    "macro_f1": 0.44534021569462184,
+    "weighted_f1": 0.06771376778325919,
+    "per_class": {
+      "usable": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 660
+      },
+      "blurry": {
+        "precision": 0.043859649122807015,
+        "recall": 0.6666666666666666,
+        "f1": 0.0823045267489712,
+        "support": 30
+      },
+      "underexposed": {
+        "precision": 0.8823529411764706,
+        "recall": 1.0,
+        "f1": 0.9375,
+        "support": 30
+      },
+      "overexposed": {
+        "precision": 0.11538461538461539,
+        "recall": 1.0,
+        "f1": 0.20689655172413793,
+        "support": 30
+      },
+      "black_frame": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 15
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "usable",
+        "blurry",
+        "underexposed",
+        "overexposed",
+        "black_frame"
+      ],
+      "rows_true_cols_predicted": [
+        [
+          0,
+          436,
+          4,
+          220,
+          0
+        ],
+        [
+          0,
+          20,
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          0,
+          30,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          30,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          15
+        ]
+      ]
+    },
+    "macro_f1_present_classes": 0.44534021569462184
+  },
+  "intervals": {
+    "blurred": {
+      "truth": 3,
+      "detected": 4,
+      "matched": 3,
+      "precision": 0.75,
+      "recall": 1.0,
+      "mean_boundary_error_seconds": 0.07025937818835241
+    },
+    "dark": {
+      "truth": 3,
+      "detected": 2,
+      "matched": 2,
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "mean_boundary_error_seconds": 0.05608859898167484
+    },
+    "overexposed": {
+      "truth": 3,
+      "detected": 3,
+      "matched": 3,
+      "precision": 1.0,
+      "recall": 1.0,
+      "mean_boundary_error_seconds": 0.0730399318855716
+    },
+    "black": {
+      "truth": 3,
+      "detected": 3,
+      "matched": 3,
+      "precision": 1.0,
+      "recall": 1.0,
+      "mean_boundary_error_seconds": 0.0478043177535857
+    }
+  },
+  "per_clip": [
+    {
+      "file": "car-detection_clean.mp4",
+      "frames_sampled": 150,
+      "frames_scored": 145,
+      "codec": "h264",
+      "size": "768x432",
+      "rotation_degrees": 0,
+      "warnings": []
+    },
+    {
+      "file": "car-detection_defects.mp4",
+      "frames_sampled": 150,
+      "frames_scored": 110,
+      "codec": "h264",
+      "size": "768x432",
+      "rotation_degrees": 0,
+      "warnings": []
+    },
+    {
+      "file": "bottle-detection_clean.mp4",
+      "frames_sampled": 150,
+      "frames_scored": 145,
+      "codec": "h264",
+      "size": "640x360",
+      "rotation_degrees": 0,
+      "warnings": []
+    },
+    {
+      "file": "bottle-detection_defects.mp4",
+      "frames_sampled": 150,
+      "frames_scored": 110,
+      "codec": "h264",
+      "size": "640x360",
+      "rotation_degrees": 0,
+      "warnings": [
+        "static_scene_risk: little motion was measured outside the detected freeze intervals; a naturally static scene cannot be told apart from a frozen video, so freeze intervals are reported with reduced confidence"
+      ]
+    },
+    {
+      "file": "fruit-and-vegetable-detection_clean.mp4",
+      "frames_sampled": 150,
+      "frames_scored": 145,
+      "codec": "h264",
+      "size": "960x540",
+      "rotation_degrees": 0,
+      "warnings": []
+    },
+    {
+      "file": "fruit-and-vegetable-detection_defects.mp4",
+      "frames_sampled": 150,
+      "frames_scored": 110,
+      "codec": "h264",
+      "size": "960x540",
+      "rotation_degrees": 0,
+      "warnings": []
+    }
+  ]
+}

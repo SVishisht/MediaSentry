@@ -200,6 +200,28 @@ def test_report_is_schema_valid_and_summary_is_complete(cli, clips, model_path, 
     assert {s["label"] for s in report["segments"]} == {"blurry", "underexposed", "overexposed", "black_frame"}
 
 
+def test_relative_blur_can_be_switched_off_by_config(cli, clips, model_path, tmp_path):
+    on, off = tmp_path / "on.json", tmp_path / "off.json"
+    cfg = tmp_path / "cfg.json"
+    cfg.write_text('{"relative_blur": false}')
+    assert analyze(cli, clips["mixed"], model_path, on).returncode == EXIT_OK
+    assert analyze(cli, clips["mixed"], model_path, off, "--config", str(cfg)).returncode == EXIT_OK
+    r_on, r_off = load_strict(on), load_strict(off)
+    for r in (r_on, r_off):
+        assert validate_report(r) == []
+    assert r_on["config"]["relative_blur"] is True and r_off["config"]["relative_blur"] is False
+    # Off: the final label is the model's label and no frame carries a sharpness reference.
+    assert r_off["summary"]["relative_blur_changed_frames"] == 0
+    assert all(f["label"] == f["model_label"] and f["sharpness_drop"] is None for f in r_off["frame_records"])
+    # On: the counter matches the frames whose label differs, and reference values are finite.
+    changed = sum(f["label"] != f["model_label"] for f in r_on["frame_records"])
+    assert r_on["summary"]["relative_blur_changed_frames"] == changed
+    assert any(f["sharpness_drop"] is not None for f in r_on["frame_records"])
+    # Both find the blurred stretch of the synthetic clip.
+    for r in (r_on, r_off):
+        assert "blurry" in {s["label"] for s in r["segments"]}
+
+
 def test_report_variants_are_schema_valid(cli, clips, model_path, tmp_path):
     variants = {
         "no_frames": ["--no-frames"],

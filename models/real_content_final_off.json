@@ -1,0 +1,610 @@
+{
+  "schema": "mediasentry.real-content-eval/1",
+  "set": "final",
+  "preregistration": "docs/PREREGISTRATION_RELATIVE_BLUR.md",
+  "model_version": "lr-b2383c5e2efc-s20261117",
+  "seed": 20261120,
+  "classes": [
+    "usable",
+    "blurry",
+    "underexposed",
+    "overexposed",
+    "black_frame"
+  ],
+  "video_tables": "models/real_content_final_off_video.md",
+  "photos": null,
+  "analyze_config": {
+    "relative_blur": false
+  },
+  "video": {
+    "frame_scores": {
+      "schema": "mediasentry.real-eval/1",
+      "real_footage": true,
+      "model_version": "lr-b2383c5e2efc-s20261117",
+      "clips": 6,
+      "frames_scored": 765,
+      "margin_seconds": 0.5,
+      "classes_present": [
+        "usable",
+        "blurry",
+        "underexposed",
+        "overexposed",
+        "black_frame"
+      ],
+      "model": {
+        "n_samples": 765,
+        "accuracy": 0.42483660130718953,
+        "macro_f1": 0.724,
+        "weighted_f1": 0.5341176470588236,
+        "per_class": {
+          "usable": {
+            "precision": 1.0,
+            "recall": 0.3333333333333333,
+            "f1": 0.5,
+            "support": 660
+          },
+          "blurry": {
+            "precision": 0.06382978723404255,
+            "recall": 1.0,
+            "f1": 0.12,
+            "support": 30
+          },
+          "underexposed": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 30
+          },
+          "overexposed": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 30
+          },
+          "black_frame": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 15
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "usable",
+            "blurry",
+            "underexposed",
+            "overexposed",
+            "black_frame"
+          ],
+          "rows_true_cols_predicted": [
+            [
+              220,
+              440,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              30,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              30,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              30,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              15
+            ]
+          ]
+        },
+        "macro_f1_present_classes": 0.724
+      },
+      "baseline": {
+        "n_samples": 765,
+        "accuracy": 0.42483660130718953,
+        "macro_f1": 0.724,
+        "weighted_f1": 0.5341176470588236,
+        "per_class": {
+          "usable": {
+            "precision": 1.0,
+            "recall": 0.3333333333333333,
+            "f1": 0.5,
+            "support": 660
+          },
+          "blurry": {
+            "precision": 0.06382978723404255,
+            "recall": 1.0,
+            "f1": 0.12,
+            "support": 30
+          },
+          "underexposed": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 30
+          },
+          "overexposed": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 30
+          },
+          "black_frame": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 15
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "usable",
+            "blurry",
+            "underexposed",
+            "overexposed",
+            "black_frame"
+          ],
+          "rows_true_cols_predicted": [
+            [
+              220,
+              440,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              30,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              30,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              30,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              15
+            ]
+          ]
+        },
+        "macro_f1_present_classes": 0.724
+      },
+      "intervals": {
+        "blurred": {
+          "truth": 3,
+          "detected": 9,
+          "matched": 1,
+          "precision": 0.1111111111111111,
+          "recall": 0.3333333333333333,
+          "mean_boundary_error_seconds": 0.09860093660170732
+        },
+        "dark": {
+          "truth": 3,
+          "detected": 3,
+          "matched": 3,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_boundary_error_seconds": 0.0657339577344717
+        },
+        "overexposed": {
+          "truth": 3,
+          "detected": 3,
+          "matched": 3,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_boundary_error_seconds": 0.07129506512890948
+        },
+        "black": {
+          "truth": 3,
+          "detected": 3,
+          "matched": 3,
+          "precision": 1.0,
+          "recall": 1.0,
+          "mean_boundary_error_seconds": 0.04933377933414699
+        }
+      },
+      "per_clip": [
+        {
+          "file": "store-aisle-detection_clean.mp4",
+          "frames_sampled": 150,
+          "frames_scored": 145,
+          "codec": "h264",
+          "size": "720x404",
+          "rotation_degrees": 0,
+          "warnings": []
+        },
+        {
+          "file": "store-aisle-detection_defects.mp4",
+          "frames_sampled": 150,
+          "frames_scored": 110,
+          "codec": "h264",
+          "size": "720x404",
+          "rotation_degrees": 0,
+          "warnings": []
+        },
+        {
+          "file": "person-bicycle-car-detection_clean.mp4",
+          "frames_sampled": 150,
+          "frames_scored": 145,
+          "codec": "h264",
+          "size": "768x432",
+          "rotation_degrees": 0,
+          "warnings": []
+        },
+        {
+          "file": "person-bicycle-car-detection_defects.mp4",
+          "frames_sampled": 150,
+          "frames_scored": 110,
+          "codec": "h264",
+          "size": "768x432",
+          "rotation_degrees": 0,
+          "warnings": [
+            "static_scene_risk: little motion was measured outside the detected freeze intervals; a naturally static scene cannot be told apart from a frozen video, so freeze intervals are reported with reduced confidence"
+          ]
+        },
+        {
+          "file": "worker-zone-detection_clean.mp4",
+          "frames_sampled": 150,
+          "frames_scored": 145,
+          "codec": "h264",
+          "size": "1920x1080",
+          "rotation_degrees": 0,
+          "warnings": []
+        },
+        {
+          "file": "worker-zone-detection_defects.mp4",
+          "frames_sampled": 150,
+          "frames_scored": 110,
+          "codec": "h264",
+          "size": "1920x1080",
+          "rotation_degrees": 0,
+          "warnings": []
+        }
+      ]
+    },
+    "freeze": {
+      "store-aisle-detection_clean": {
+        "truth": [],
+        "detected": [
+          [
+            0.0,
+            6.005995985992683
+          ]
+        ],
+        "confidences": [
+          0.8539813301863955
+        ],
+        "matched": 0,
+        "boundary_errors_seconds": [],
+        "static_scene_risk": false,
+        "median_difference_outside_freezes": 0.00924734477124183,
+        "warnings": []
+      },
+      "store-aisle-detection_defects": {
+        "truth": [
+          [
+            25.5,
+            28.5
+          ]
+        ],
+        "detected": [
+          [
+            0.0,
+            2.8027981267965854
+          ],
+          [
+            3.0029979929963413,
+            5.805796119792927
+          ],
+          [
+            25.40869968518571,
+            28.41169767818205
+          ]
+        ],
+        "confidences": [
+          0.8996589376491337,
+          0.962716568108725,
+          0.9150478092471557
+        ],
+        "matched": 1,
+        "boundary_errors_seconds": [
+          0.09130031481429057,
+          0.08830232181794884
+        ],
+        "static_scene_risk": false,
+        "median_difference_outside_freezes": 0.007790373093681918,
+        "warnings": []
+      },
+      "person-bicycle-car-detection_clean": {
+        "truth": [],
+        "detected": [
+          [
+            0.0,
+            1.4166666666666665
+          ],
+          [
+            4.666666666666666,
+            13.666666666666666
+          ],
+          [
+            19.666666666666664,
+            29.833333333333332
+          ]
+        ],
+        "confidences": [
+          0.3351391482518935,
+          0.4980029048656499,
+          0.5359356978085352
+        ],
+        "matched": 0,
+        "boundary_errors_seconds": [],
+        "static_scene_risk": false,
+        "median_difference_outside_freezes": 0.007695057189542483,
+        "warnings": []
+      },
+      "person-bicycle-car-detection_defects": {
+        "truth": [
+          [
+            25.5,
+            28.5
+          ]
+        ],
+        "detected": [
+          [
+            0.0,
+            1.4166666666666665
+          ],
+          [
+            3.25,
+            6.0
+          ],
+          [
+            6.25,
+            8.833333333333332
+          ],
+          [
+            9.0,
+            12.0
+          ],
+          [
+            12.25,
+            13.666666666666666
+          ],
+          [
+            19.666666666666664,
+            20.833333333333332
+          ],
+          [
+            23.25,
+            28.416666666666664
+          ],
+          [
+            28.666666666666664,
+            29.833333333333332
+          ]
+        ],
+        "confidences": [
+          0.16756957412594675,
+          0.16412490922294848,
+          0.27388658454834924,
+          0.4184519486807069,
+          0.3327108621226268,
+          0.19731526870007265,
+          0.4274329122674711,
+          0.27702886710239655
+        ],
+        "matched": 1,
+        "boundary_errors_seconds": [
+          2.25,
+          0.0833333333333357
+        ],
+        "static_scene_risk": true,
+        "median_difference_outside_freezes": 0.0038075299564270153,
+        "warnings": [
+          "static_scene_risk: little motion was measured outside the detected freeze intervals; a naturally static scene cannot be told apart from a frozen video, so freeze intervals are reported with reduced confidence"
+        ]
+      },
+      "worker-zone-detection_clean": {
+        "truth": [],
+        "detected": [
+          [
+            1.0009993309987806,
+            2.001998661997561
+          ],
+          [
+            9.409393711388537,
+            11.611592239585853
+          ],
+          [
+            16.800105438596198,
+            18.40170436819425
+          ],
+          [
+            18.80210410059376,
+            25.40869968518571
+          ]
+        ],
+        "confidences": [
+          0.6042120551924474,
+          0.5212026308840034,
+          0.37207811365286847,
+          0.456352055412513
+        ],
+        "matched": 0,
+        "boundary_errors_seconds": [],
+        "static_scene_risk": false,
+        "median_difference_outside_freezes": 0.010666019880174293,
+        "warnings": []
+      },
+      "worker-zone-detection_defects": {
+        "truth": [
+          [
+            25.5,
+            28.5
+          ]
+        ],
+        "detected": [
+          [
+            1.0009993309987806,
+            2.001998661997561
+          ],
+          [
+            9.008993978989025,
+            11.81179210578561
+          ],
+          [
+            16.800105438596198,
+            17.80110476959498
+          ],
+          [
+            18.80210410059376,
+            20.603902896391563
+          ],
+          [
+            23.206501156988395,
+            28.41169767818205
+          ]
+        ],
+        "confidences": [
+          0.6042120551924474,
+          0.7241836549434588,
+          0.3807870370370371,
+          0.5057693859436778,
+          0.7005666582872465
+        ],
+        "matched": 1,
+        "boundary_errors_seconds": [
+          2.293498843011605,
+          0.08830232181794884
+        ],
+        "static_scene_risk": false,
+        "median_difference_outside_freezes": 0.01247276688453159,
+        "warnings": []
+      }
+    },
+    "videos": [
+      {
+        "name": "store-aisle-detection",
+        "clip_frames": 1798,
+        "intervals": [
+          [
+            "blurred",
+            3.0,
+            6.0
+          ],
+          [
+            "dark",
+            9.0,
+            12.0
+          ],
+          [
+            "overexposed",
+            15.0,
+            18.0
+          ],
+          [
+            "black",
+            21.0,
+            23.1
+          ]
+        ],
+        "freeze": [
+          25.5,
+          28.5
+        ]
+      },
+      {
+        "name": "person-bicycle-car-detection",
+        "clip_frames": 360,
+        "intervals": [
+          [
+            "blurred",
+            3.0,
+            6.0
+          ],
+          [
+            "dark",
+            9.0,
+            12.0
+          ],
+          [
+            "overexposed",
+            15.0,
+            18.0
+          ],
+          [
+            "black",
+            21.0,
+            23.1
+          ]
+        ],
+        "freeze": [
+          25.5,
+          28.5
+        ]
+      },
+      {
+        "name": "worker-zone-detection",
+        "clip_frames": 1798,
+        "intervals": [
+          [
+            "blurred",
+            3.0,
+            6.0
+          ],
+          [
+            "dark",
+            9.0,
+            12.0
+          ],
+          [
+            "overexposed",
+            15.0,
+            18.0
+          ],
+          [
+            "black",
+            21.0,
+            23.1
+          ]
+        ],
+        "freeze": [
+          25.5,
+          28.5
+        ]
+      }
+    ]
+  }
+}

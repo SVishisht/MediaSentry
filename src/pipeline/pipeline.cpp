@@ -327,7 +327,61 @@ void run_threaded(VideoDecoder& decoder, const AnalysisConfig& config, const Mod
   result.queue_high_water = static_cast<int>(jobs.high_water());
 }
 
+}  // namespace
+
+// Relative blur check (docs/PREREGISTRATION_RELATIVE_BLUR.md): for frames the model calls
+// usable or blurry, blur is decided against the clip's own neighbouring frames. Runs after
+// reordering, so the result does not depend on the thread count.
+void apply_relative_blur(std::vector<FrameRecord>& frames, const AnalysisConfig& config,
+                         const Model& model) {
+  for (FrameRecord& f : frames) f.model_label = f.prediction.label;
+  if (!config.relative_blur) return;
+  const auto& classes = model.classes();
+  const auto blurry_it = std::find(classes.begin(), classes.end(), "blurry");
+  if (blurry_it == classes.end()) return;
+  const int usable = model.usable_index();
+  const int blurry = static_cast<int>(blurry_it - classes.begin());
+  const std::size_t n = frames.size();
+  std::vector<double> s(n);
+  std::vector<char> ref(n);
+  for (std::size_t i = 0; i < n; ++i) {
+    s[i] = std::log1p(std::max(0.0, frames[i].features[0]));  // feature 0: laplacian_var
+    const int l = frames[i].model_label;
+    ref[i] = (l == usable || l == blurry) && !frames[i].black ? 1 : 0;
+  }
+  const double drop = std::log(config.relative_blur_drop_factor);
+  const double floor = std::log1p(config.relative_blur_floor_laplacian);
+  const double w = config.relative_blur_window_seconds;
+  std::vector<double> window;
+  std::size_t lo = 0;
+  std::size_t hi = 0;  // frames [lo, hi) lie within +-w of frame i (timestamps are ordered)
+  for (std::size_t i = 0; i < n; ++i) {
+    const double t = frames[i].timestamp;
+    while (lo < n && frames[lo].timestamp < t - w) ++lo;
+    while (hi < n && frames[hi].timestamp <= t + w) ++hi;
+    const int l = frames[i].model_label;
+    if (l != usable && l != blurry) continue;
+    window.clear();
+    for (std::size_t j = lo; j < hi; ++j)
+      if (ref[j] != 0) window.push_back(s[j]);
+    if (static_cast<int>(window.size()) < config.relative_blur_min_reference) continue;
+    const std::size_t mid = window.size() / 2;
+    std::nth_element(window.begin(), window.begin() + static_cast<std::ptrdiff_t>(mid), window.end());
+    double median = window[mid];
+    if (window.size() % 2 == 0) {
+      const double below = *std::max_element(window.begin(), window.begin() + static_cast<std::ptrdiff_t>(mid));
+      median = 0.5 * (median + below);
+    }
+    frames[i].sharpness_reference = true;
+    frames[i].sharpness_drop = s[i] - median;
+    frames[i].prediction.label = (s[i] < median - drop || s[i] < floor) ? blurry : usable;
+  }
+}
+
+namespace {
+
 void finalize(AnalysisResult& r, const AnalysisConfig& config, const Model& model) {
+  apply_relative_blur(r.frames, config, model);
   const std::size_t n = r.frames.size();
   r.sampled_frames = static_cast<std::int64_t>(n);
   r.class_counts.assign(model.classes().size(), 0);

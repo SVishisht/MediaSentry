@@ -1,4 +1,5 @@
 // Queue / pool behaviour and whole-pipeline tests on generated clips.
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -226,6 +227,97 @@ TEST(Pipeline, MixedClipBlackIntervalIsNotDoubleReportedAsFreeze) {
     bool found = false;
     for (const Segment& s : r.segments) found = found || s.label == label;
     EXPECT_TRUE(found) << label;
+  }
+}
+
+// --- Relative blur check (docs/PREREGISTRATION_RELATIVE_BLUR.md) ---------------------------
+
+std::vector<FrameRecord> sharpness_sequence(const std::vector<double>& laplacian, int label) {
+  std::vector<FrameRecord> frames(laplacian.size());
+  for (std::size_t i = 0; i < frames.size(); ++i) {
+    frames[i].timestamp = 0.2 * static_cast<double>(i);
+    frames[i].features[0] = laplacian[i];
+    frames[i].prediction.label = label;
+  }
+  return frames;
+}
+
+int class_index(const char* name) {
+  const auto& c = model().classes();
+  return static_cast<int>(std::find(c.begin(), c.end(), name) - c.begin());
+}
+
+TEST(RelativeBlur, SoftStretchIsBlurryAndTheRestUsable) {
+  // A real-video-like clip the model calls blurry throughout (Laplacian variance ~30), with a
+  // 1 s stretch 10x softer. Only that stretch should end up blurry.
+  std::vector<double> lap(50, 30.0);
+  for (int i = 20; i < 25; ++i) lap[static_cast<std::size_t>(i)] = 3.0;
+  auto frames = sharpness_sequence(lap, class_index("blurry"));
+  apply_relative_blur(frames, AnalysisConfig{}, model());
+  for (std::size_t i = 0; i < frames.size(); ++i) {
+    const bool soft = i >= 20 && i < 25;
+    EXPECT_EQ(frames[i].prediction.label, class_index(soft ? "blurry" : "usable")) << i;
+    EXPECT_EQ(frames[i].model_label, class_index("blurry"));
+    EXPECT_TRUE(frames[i].sharpness_reference);
+  }
+  EXPECT_NEAR(frames[22].sharpness_drop, std::log1p(3.0) - std::log1p(30.0), 1e-12);
+}
+
+TEST(RelativeBlur, DropBelowFactorStaysUsableButFloorAlwaysBlurs) {
+  std::vector<double> lap(40, 100.0);
+  lap[10] = 30.0;  // 3.3x softer: below the 4x factor, stays usable
+  lap[30] = 4.0;   // below the absolute floor of 5
+  auto frames = sharpness_sequence(lap, class_index("usable"));
+  apply_relative_blur(frames, AnalysisConfig{}, model());
+  EXPECT_EQ(frames[10].prediction.label, class_index("usable"));
+  EXPECT_EQ(frames[30].prediction.label, class_index("blurry"));
+}
+
+TEST(RelativeBlur, ExposureLabelsAreKeptAndExcludedFromTheReference) {
+  std::vector<double> lap(30, 50.0);
+  auto frames = sharpness_sequence(lap, class_index("usable"));
+  for (int i = 0; i < 26; ++i) {  // most frames dark with tiny Laplacian variance
+    frames[static_cast<std::size_t>(i)].prediction.label = class_index("underexposed");
+    frames[static_cast<std::size_t>(i)].features[0] = 0.5;
+  }
+  apply_relative_blur(frames, AnalysisConfig{}, model());
+  for (int i = 0; i < 26; ++i)
+    EXPECT_EQ(frames[static_cast<std::size_t>(i)].prediction.label, class_index("underexposed"));
+  // Only 4 usable/blurry frames remain: fewer than the 5 needed, so the model's label stands.
+  for (int i = 26; i < 30; ++i) {
+    EXPECT_EQ(frames[static_cast<std::size_t>(i)].prediction.label, class_index("usable"));
+    EXPECT_FALSE(frames[static_cast<std::size_t>(i)].sharpness_reference);
+  }
+}
+
+TEST(RelativeBlur, SwitchedOffKeepsTheModelLabels) {
+  std::vector<double> lap(50, 30.0);
+  lap[5] = 1.0;
+  auto frames = sharpness_sequence(lap, class_index("blurry"));
+  AnalysisConfig cfg;
+  cfg.relative_blur = false;
+  apply_relative_blur(frames, cfg, model());
+  for (const FrameRecord& f : frames) {
+    EXPECT_EQ(f.prediction.label, class_index("blurry"));
+    EXPECT_EQ(f.model_label, f.prediction.label);
+    EXPECT_FALSE(f.sharpness_reference);
+  }
+}
+
+TEST(RelativeBlur, MixedClipStillFindsItsBlurredInterval) {
+  const std::string clip = mstest::ensure_clip(spec("mixed", 20.0, 24));
+  const auto blurred = truth_of(clip, "blurred");
+  ASSERT_EQ(blurred.size(), 1U);
+  for (bool on : {true, false}) {
+    AnalysisConfig cfg;
+    cfg.relative_blur = on;
+    const AnalysisResult r = analyze(clip, 2, cfg);
+    int matched = 0;
+    for (const Segment& seg : r.segments)
+      if (seg.label == "blurry" && std::abs(seg.start_seconds - blurred[0].first) < 0.25 &&
+          std::abs(seg.end_seconds - blurred[0].second) < 0.3)
+        ++matched;
+    EXPECT_EQ(matched, 1) << "relative_blur=" << on;
   }
 }
 

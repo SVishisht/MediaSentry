@@ -130,6 +130,11 @@
         "black_fraction_threshold",
         "segment_min_seconds",
         "segment_gap_seconds",
+        "relative_blur",
+        "relative_blur_window_seconds",
+        "relative_blur_drop_factor",
+        "relative_blur_floor_laplacian",
+        "relative_blur_min_reference",
         "include_frames",
         "include_path"
       ],
@@ -186,6 +191,25 @@
         "segment_gap_seconds": {
           "type": "number",
           "minimum": 0
+        },
+        "relative_blur": {
+          "type": "boolean"
+        },
+        "relative_blur_window_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "relative_blur_drop_factor": {
+          "type": "number",
+          "exclusiveMinimum": 1
+        },
+        "relative_blur_floor_laplacian": {
+          "type": "number",
+          "minimum": 0
+        },
+        "relative_blur_min_reference": {
+          "type": "integer",
+          "minimum": 1
         },
         "include_frames": {
           "type": "boolean"
@@ -464,7 +488,8 @@
         "classes",
         "defect_frames",
         "defect_percent",
-        "heuristic_black_frames"
+        "heuristic_black_frames",
+        "relative_blur_changed_frames"
       ],
       "properties": {
         "classes": {
@@ -513,6 +538,11 @@
         "heuristic_black_frames": {
           "type": "integer",
           "minimum": 0
+        },
+        "relative_blur_changed_frames": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Frames whose final label differs from the model's label because of the relative blur check."
         }
       }
     },
@@ -736,7 +766,9 @@
           "probabilities",
           "features",
           "black",
-          "signature_diff"
+          "signature_diff",
+          "model_label",
+          "sharpness_drop"
         ],
         "properties": {
           "frame_index": {
@@ -791,6 +823,27 @@
                 "type": "null"
               }
             ]
+          },
+          "model_label": {
+            "enum": [
+              "usable",
+              "blurry",
+              "underexposed",
+              "overexposed",
+              "black_frame"
+            ],
+            "description": "The classifier's own label; 'label' is final after the relative blur check."
+          },
+          "sharpness_drop": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "log1p(laplacian_var) minus the median of nearby reference frames; null when the relative blur check had no reference or did not apply."
           }
         }
       }

@@ -197,8 +197,9 @@ std::string render_html_report(const nlohmann::json& r) {
       << html_escape(get_text(r.at("tool"), "name")) << " " << html_escape(get_text(r.at("tool"), "version"))
       << " &middot; model " << html_escape(get_text(r.at("model"), "model_version")) << " &middot; "
       << html_escape(get_text(r.at("model"), "feature_schema")) << "</div>";
-    h << "<p class='note'>The classifier was trained on synthetic images only; its accuracy on "
-         "real footage has not been measured. Freeze intervals are candidates, not certainties.</p>";
+    h << "<p class='note'>The classifier was trained on synthetic images only and tested on real "
+         "video with defects added by code; defects from a real camera are not yet measured. Freeze "
+         "intervals are candidates, not certainties: a motionless scene looks frozen.</p>";
 
     // Summary.
     h << "<h2>Summary</h2><table><tr><th>class</th><th class='num'>frames</th><th class='num'>"

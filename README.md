@@ -12,9 +12,10 @@ training data, is generated locally.
 > benchmarked on **Linux (Ubuntu 24.04, cloud VM)**. On macOS it has been built and tested
 > only by GitHub Actions (`macos-latest`: macOS 26.7.2, arm64, FFmpeg 9.0.2, OpenCV 5.1.0),
 > where all C++ and Python tests pass; it has **not yet been run or benchmarked on a personal
-> Mac**. The classifier was trained and evaluated on **synthetic data only**; its accuracy on
-> real camera footage has not been measured. The tooling for both (a Mac benchmark with and
-> without VideoToolbox, and a labelled phone-footage evaluation) is in the repository; the
+> Mac**. The classifier was trained on **synthetic data only** and then tested on **real camera
+> content**: eight real videos and twelve photographs with defects added by code at known times
+> (`docs/EVALUATION.md`, section 10). Defects produced by a real camera (a phone losing focus)
+> are not yet measured. The tooling for that and for a Mac benchmark is in the repository; the
 > steps are in [docs/REPRODUCING.md](docs/REPRODUCING.md).
 
 ## Features
@@ -36,8 +37,13 @@ training data, is generated locally.
   families), features extracted by the C++ code only, scene-grouped split, grouped
   cross-validation, rule-based baseline, leave-one-family-out, codec round-trip and a
   pre-registered near-boundary "hard set" evaluation, JSON model export.
-- **Real-footage evaluator** (`scripts/eval_real.sh`): scores the model and the baseline
-  against hand-labelled intervals in your own clips.
+- **Relative blur check for video**: whether a frame is blurred is judged against the same
+  clip's neighbouring frames, not against a fixed sharpness score, because real scenes differ
+  in sharpness more than blur changes them. Pre-registered and accepted on real clips it had
+  never seen (frame accuracy 0.4248 -> 1.0000).
+- **Real-content evaluation** (`scripts/eval_real_content.sh`): real public photographs and
+  real videos with defects added at known times; and `scripts/eval_real.sh` for hand-labelled
+  clips of your own.
 - **Native inference** with a stable softmax; matches scikit-learn within 5.6e-16 on 265 cases.
 - **Multi-threaded, bounded-memory pipeline**: decode thread, bounded queue, worker pool,
   reorder buffer; frame memory bounded by a fixed pool; reports identical for any thread count.
@@ -49,6 +55,8 @@ training data, is generated locally.
   without partial reports, atomic report writes, sanitizer-clean tests.
 - **Benchmark harness** with per-stage timing, thread scaling, peak RSS and before/after
   optimization runs.
+- **Landing page** (`site/`, `scripts/site.sh`): a one-file explainer with a live scrubber over
+  the demo clip and a "try to fool it" photo, built from the repository's own result files.
 
 ## Architecture
 
@@ -282,13 +290,13 @@ Latest results (Ubuntu 24.04 cloud VM; exact commands and output in
 
 | suite | passed | failed | skipped |
 |---|---|---|---|
-| C++, release (`ctest --preset release`) | 116 | 0 | 0 |
-| Python (`pytest`) | 69 | 0 | 0 |
-| C++, asan preset (ASan + UBSan + LSan) | 116 | 0 | 0 |
-| CLI tests against the asan binary | 33 | 0 | 0 |
+| C++, release (`ctest --preset release`) | 122 | 0 | 0 |
+| Python (`pytest`) | 70 | 0 | 0 |
+| C++, asan preset (ASan + UBSan + LSan) | 122 | 0 | 0 |
+| CLI tests against the asan binary | 34 | 0 | 0 |
 | clang-tidy (`scripts/lint.sh`, 31 files) | 0 findings | | |
 | GitHub Actions `ubuntu-24.04` (release + asan + clang-tidy) | all | 0 | 0 |
-| GitHub Actions `macos-latest` (C++ + Python) | 116 + 69 | 0 | 0 |
+| GitHub Actions `macos-latest` (C++ + Python) | 122 + 70 | 0 | 0 |
 
 Coverage includes known-answer feature tests, model validation and parity, every encoder in
 the test media matrix (H.264 yuv420p MP4, H.264 10-bit MP4, MPEG-4 Part 2 in MP4 and AVI,
@@ -329,6 +337,9 @@ breakdowns and methodology: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 | what | result | source |
 |---|---|---|
+| **Real videos never seen before** (3 sources, clean + defect clips, 765 frames) | frame accuracy **1.0000** with the relative blur check; 0.4248 without; all 12 planted defects found | `models/real_content_final*.json` |
+| All 8 real videos (settings chosen on the first 5) | 2,171 of 2,187 frames correct (99.3%) | `models/real_content*.json` |
+| Real photographs (12, standard ranges) | macro-F1 0.8785 (usable photos read as blurry are the main error) | `models/real_content.json` |
 | Classifier, 1,080 held-out synthetic images | macro-F1 0.9898; the rule baseline ties at 0.9898 | `models/metrics.json` |
 | Pre-registered hard set, 1,080 near-boundary test images | model macro-F1 0.8724 vs baseline 0.8179 | `models/metrics.json` |
 | Leave-one-family-out, worst family | texture macro-F1 0.7614 (usable recall 0.067) | `models/metrics.json` |
@@ -339,13 +350,17 @@ breakdowns and methodology: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Known limitations
 
-- **Synthetic data only.** The classifier has never been evaluated on real camera footage. The
-  synthetic classes are separable by design, and one scene family (texture) generalizes
-  poorly when held out (usable texture frames are read as blurry); three candidate features
-  aimed at this were tested and rejected by a pre-registered rule.
-- **Static scenes look frozen.** A still scene and a frozen video are indistinguishable to the
-  freeze detector; it reports a candidate with halved confidence and a `static_scene_risk`
-  warning.
+- **Trained on synthetic data.** Real content was tested with defects added by code; defects a
+  real camera produces are not yet measured. On single images (no clip to compare with) the
+  model's absolute blur judgement reads some soft but usable photos as blurry, and the texture
+  family generalizes poorly when held out.
+- **A clip that is soft from start to end** has no sharper neighbours, so the relative blur
+  check only flags it below an absolute floor (a defocused close-up was scored usable).
+- **Static scenes look frozen.** A motionless real scene and a frozen video look the same to the
+  freeze detector. All 8 planted freezes in real clips were found, but 14 freeze intervals were
+  also reported on 8 clean real clips (an empty car park, for example). A whole static clip gets
+  halved confidence and a `static_scene_risk` warning; static stretches inside a moving clip do
+  not.
 - **One label per frame.** Compound defects (blurry and dark) are not modelled; defects are
   global, not regional.
 - **Sampling resolution.** Segment and freeze boundaries are accurate to about one sampling
@@ -379,8 +394,8 @@ models/                       exported model, metrics, evaluation reports
 tests/cpp/, tests/python/     GoogleTest and pytest suites; tests/fixtures/ parity cases
 bench/results/                benchmark JSON results and summary.md
 scripts/                      setup, build, train, test, bench, demo, eval_temporal,
-                              eval_real, lint (clang-tidy)
+                              eval_real, eval_real_content, lint (clang-tidy), site
 real/labels.example.json      template for labelling your own clips
 docs/                         ARCHITECTURE, DATASET, EVALUATION, PERFORMANCE, DECISIONS,
-                              PREREGISTRATION_V2, REPRODUCING
+                              PREREGISTRATION_* (five), REPRODUCING
 ```

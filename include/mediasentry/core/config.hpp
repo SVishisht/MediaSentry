@@ -25,6 +25,15 @@ struct AnalysisConfig {
   double segment_min_seconds = 0.4;        // defect segments shorter than this are dropped
   double segment_gap_seconds = 0.5;        // member frames up to this far apart are joined
 
+  // --- Relative blur check (video; docs/PREREGISTRATION_RELATIVE_BLUR.md) -----
+  // A usable/blurry frame is blurry when its log1p(laplacian_var) is below the median of its
+  // neighbours within +-window by more than ln(drop_factor), or below log1p(floor_laplacian).
+  bool relative_blur = true;
+  double relative_blur_window_seconds = 10.0;
+  double relative_blur_drop_factor = 4.0;
+  double relative_blur_floor_laplacian = 5.0;
+  int relative_blur_min_reference = 5;
+
   // --- Execution (never changes results; reported under "performance") ---------
   int threads = 0;          // worker threads; 0 = hardware concurrency capped at 8
   int decoder_threads = 0;  // libavcodec decoder threads; 0 = same as `threads`

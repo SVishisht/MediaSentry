@@ -112,14 +112,18 @@ const std::vector<std::string>& report_limitations() {
   // Adjacent string literals below are intentional line continuations.
   // NOLINTBEGIN(bugprone-suspicious-missing-comma)
   static const std::vector<std::string> kLimitations = {
-      "The classifier was trained on synthetic, procedurally generated images only; its "
-      "accuracy on real camera footage has not been measured.",
+      "The classifier was trained on synthetic, procedurally generated images. It was tested on "
+      "real camera content with defects added by code (docs/EVALUATION.md); defects produced by "
+      "a real camera have not been measured.",
+      "For video, blur is judged against neighbouring frames (relative_blur); a clip that is "
+      "soft from start to end is only flagged below an absolute sharpness floor.",
       "Each frame gets exactly one label; compound defects (for example blurry and dark at "
       "once) are not modelled.",
       "Only sampled frames are analyzed, so segment and freeze boundaries are accurate to about "
       "one sampling interval.",
       "A naturally static scene looks like a frozen video; freeze intervals are candidates, "
-      "not certainties (see static_scene_risk and the confidence value).",
+      "not certainties (see static_scene_risk and the confidence value). On clean real clips "
+      "with motionless stretches, freezes were reported where nothing was wrong.",
       "Features are computed at the analysis resolution; fine detail lost by downscaling, or "
       "softness added by upscaling small videos, affects the sharpness features.",
       "Audio streams, interlacing and HDR transfer functions are not analyzed.",
@@ -216,6 +220,10 @@ nlohmann::ordered_json build_report(const AnalysisResult& r, const AnalysisConfi
     s["defect_frames"] = defects;
     s["defect_percent"] = 100.0 * static_cast<double>(defects) / total;
     s["heuristic_black_frames"] = r.heuristic_black_frames;
+    std::int64_t changed = 0;
+    for (const FrameRecord& f : r.frames)
+      if (f.prediction.label != f.model_label) ++changed;
+    s["relative_blur_changed_frames"] = changed;
     j["summary"] = s;
   }
   j["segments"] = nlohmann::ordered_json::array();
@@ -263,6 +271,9 @@ nlohmann::ordered_json build_report(const AnalysisResult& r, const AnalysisConfi
       e["black"] = f.black;
       if (f.signature_diff < 0.0) e["signature_diff"] = nullptr;
       else e["signature_diff"] = f.signature_diff;
+      e["model_label"] = model.classes()[static_cast<std::size_t>(f.model_label)];
+      if (f.sharpness_reference) e["sharpness_drop"] = f.sharpness_drop;
+      else e["sharpness_drop"] = nullptr;
       frames.push_back(std::move(e));
     }
     j["frame_records"] = std::move(frames);

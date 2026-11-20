@@ -89,6 +89,24 @@ TEST(Config, ValidateRejectsOutOfRangeValues) {
   expect_usage(c);
 }
 
+TEST(Config, RelativeBlurKeysAreValidated) {
+  AnalysisConfig c;
+  c.relative_blur_drop_factor = 1.0;
+  EXPECT_THROW(c.validate(), Error);
+  c = AnalysisConfig{};
+  c.relative_blur_window_seconds = 0.0;
+  EXPECT_THROW(c.validate(), Error);
+  c = AnalysisConfig{};
+  c.relative_blur_min_reference = 0;
+  EXPECT_THROW(c.validate(), Error);
+  c = AnalysisConfig{};
+  c.apply_json(nlohmann::json::parse(R"({"relative_blur": false, "relative_blur_drop_factor": 8})"), "t");
+  EXPECT_FALSE(c.relative_blur);
+  EXPECT_DOUBLE_EQ(c.relative_blur_drop_factor, 8.0);
+  EXPECT_NO_THROW(c.validate());
+  EXPECT_THROW(c.apply_json(nlohmann::json::parse(R"({"relative_blur": 1})"), "t"), Error);
+}
+
 TEST(Config, ThreadDefaultsResolve) {
   AnalysisConfig c;
   EXPECT_GE(c.effective_threads(), 1);
