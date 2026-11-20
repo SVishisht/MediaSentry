@@ -47,4 +47,12 @@ shipped model and no further re-test is run for v3.
 
 ## Label check
 
-(Filled in after looking at the frames and before scoring.)
+Frames at 25%, 50% and 75% of the first 30 s of each clip were looked at on 2026-11-20, before
+any clip was analyzed:
+
+| clip | source | what the frames show | kept |
+|---|---|---|---|
+| `car-detection.mp4` | 768x432, 12.5 fps, 30.2 s | overhead car park, cars driving through; in focus, normal exposure | yes |
+| `bottle-detection.mp4` | 640x360, 29.8 fps, 39.9 s | bottles on a table against a wall, a hand moves one; in focus (only the moving bottle shows motion blur), normal exposure | yes |
+| `fruit-and-vegetable-detection.mp4` | 960x540, 59.94 fps, 60.6 s | produce passing on a belt in front of a plain wall; in focus, normal exposure, little texture | yes |
+
