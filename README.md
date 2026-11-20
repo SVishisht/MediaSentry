@@ -212,7 +212,7 @@ Black segments (heuristic): 1
 Freeze intervals: 1
   freeze           13.200 -    14.800 s  (1.600 s, 9 frames, confidence 0.89)
 Warnings: 0
-Elapsed 1.654 s with 2 thread(s): 362.7 frames/s decoded, 60.4 frames/s analyzed, 12.09x media duration
+Elapsed 1.711 s with 2 thread(s): 350.7 frames/s decoded, 58.5 frames/s analyzed, 11.69x media duration
 Report: reports/demo_report.json
 ```
 
@@ -233,7 +233,7 @@ removed, values unchanged):
 ```json
 {
   "schema": "mediasentry.report/1",
-  "tool": { "name": "mediasentry", "version": "1.0.0", "git_commit": "67fedfc2787b-dirty" },
+  "tool": { "name": "mediasentry", "version": "1.0.0", "git_commit": "e03845e08564" },
   "model": { "schema": "mediasentry.model/1", "model_version": "lr-b2383c5e2efc-s20261117",
              "feature_schema": "features/v2", "synthetic_training_data": true },
   "config": { "sample_fps": 5.0, "relative_blur": true, "relative_blur_window_seconds": 10.0,
@@ -263,9 +263,9 @@ removed, values unchanged):
   ],
   "performance": { "threads": 2, "hwaccel_requested": "none", "hwaccel_used": "software",
                    "frame_pool_size": 11, "frame_memory_bound_bytes": 2534400,
-                   "stage_seconds": {"decode": 1.3466333550000003, "convert_scale": 0.21623507000000003, "features": 0.296909196, "inference": 0.0002772270000000012, "temporal": 0.013697649, "report_write": 0.001259773},
-                   "wall_seconds": 1.6521595629999999, "realtime_factor": 12.10536829970823,
-                   "peak_rss_bytes": 96706560 },
+                   "stage_seconds": {"decode": 1.41671046, "convert_scale": 0.22589063799999995, "features": 0.3131249410000001, "inference": 0.0026814760000000003, "temporal": 0.016128556000000006, "report_write": 0.000879972},
+                   "wall_seconds": 1.709201762, "realtime_factor": 11.701368700086796,
+                   "peak_rss_bytes": 96595968 },
   "warnings": []
 }
 ```

@@ -209,9 +209,9 @@
  },
  "speed": {
   "source": "bench/results/matrix_720p_every_frame.json",
-  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
   "cores": 2,
-  "fps_2t": 275.05510525798684,
-  "realtime_2t": 9.168503508599562
+  "fps_2t": 208.00647674666354,
+  "realtime_2t": 6.933549224888784
  }
 }
