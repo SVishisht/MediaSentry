@@ -1,5 +1,21 @@
+import { useEffect, useRef } from "react"
 import { BrowserWindow } from "@/components/cult/mock-browser-window"
 import reportHtml from "@/data/demo_report.html?raw"
+
+// The report is shown inside a shadow root rather than an iframe: its own styles stay isolated,
+// and it renders in hosts that block embedded frames. Its `body` rule is mapped onto a wrapper.
+function ReportPage() {
+  const host = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = host.current
+    if (!el) return
+    const root = el.shadowRoot ?? el.attachShadow({ mode: "open" })
+    const style = reportHtml.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? ""
+    const body = reportHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/)?.[1] ?? ""
+    root.innerHTML = `<style>${style.replace(/(^|[}\s])body\{/g, "$1.page{")} :host{display:block;background:#fff}</style><div class="page">${body}</div>`
+  }, [])
+  return <div ref={host} className="h-full overflow-y-auto bg-white" role="document" aria-label="MediaSentry HTML report for the demo clip" />
+}
 
 export function Report() {
   return (
@@ -16,13 +32,7 @@ export function Report() {
         </div>
         <div className="mt-10">
           <BrowserWindow url="file:///reports/demo_report.html" size="xl" headerStyle="full" variant="chrome" className="!h-[38rem] !max-w-none !mask-none bg-card">
-            <iframe
-              title="MediaSentry HTML report for the demo clip"
-              srcDoc={reportHtml}
-              sandbox=""
-              className="h-full w-full border-0 bg-white"
-              loading="lazy"
-            />
+            <ReportPage />
           </BrowserWindow>
         </div>
       </div>
