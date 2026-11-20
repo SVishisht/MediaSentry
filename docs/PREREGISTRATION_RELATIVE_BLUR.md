@@ -60,4 +60,12 @@ If 1, 2 or 3 fails, the check ships switched off by default and the result is re
 
 ## Label check
 
-(Filled in after looking at the frames and before scoring.)
+Frames at 25%, 50% and 75% of the first 30 s were looked at on 2026-11-20, before any clip
+was analyzed:
+
+| clip | source | what the frames show | kept |
+|---|---|---|---|
+| `store-aisle-detection.mp4` | 720x404, 59.94 fps, 65.4 s | shop aisle of white crockery from above, shoppers walking; in focus, normal exposure | yes |
+| `person-bicycle-car-detection.mp4` | 768x432, 12 fps, 53.9 s | empty car park from above, one car passes; in focus, normal exposure, very little texture | yes |
+| `worker-zone-detection.mp4` | 1920x1080, 59.94 fps, 75.9 s | warehouse floor with painted zones, a worker in a hi-vis vest walks; in focus, normal exposure | yes |
+

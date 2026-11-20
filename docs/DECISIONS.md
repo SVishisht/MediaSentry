@@ -381,3 +381,15 @@ apt (now `scripts/setup_linux.sh`).
   intervals on clean clips. The detector already lowers confidence and raises
   `static_scene_risk` for whole-clip static scenes, but not for static stretches inside a moving
   clip. Documented as a limitation.
+
+## D32. The v3 fresh-photo comparison used v3's ranges (a deviation)
+
+- Context: the fresh-photo part of the v3 acceptance test (`docs/PREREGISTRATION_V3.md`, rule 1)
+  ran while `generate_dataset.py` already had the v3 change (usable residual blur up to sigma
+  1.0). Both models were therefore scored on usable photos made with v3's range, not the
+  standard range the pre-registration referred to. That favoured v3 (v2 0.8933, v3 0.9664).
+- Found when the same test, rerun after v2 was restored, gave v2 1.0000 on the fresh photos.
+- Consequence: rule 1's "pass" for v3 is not valid evidence. The decision does not change: v3
+  failed rule 2 twice and was rejected. The archived files keep their numbers with this note.
+  Lesson recorded: evaluation scripts must not read class ranges from code that the change
+  under test edits.

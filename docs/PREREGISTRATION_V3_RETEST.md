@@ -7,7 +7,7 @@ clip named below was viewed, analyzed or scored.
 
 | rule | v2 | v3 | result |
 |---|---|---|---|
-| 1. Fresh photos, standard ranges, macro-F1 (+0.02 needed) | 0.8933 | 0.9664 | pass |
+| 1. Fresh photos, standard ranges, macro-F1 (+0.02 needed) | 0.8933 | 0.9664 | pass, but invalid: both scored on v3's usable range (D32) |
 | 2. Fresh video, frame accuracy (+0.02 needed) | 0.2059 | 0.2059 | **fail** |
 | 3. Synthetic test split macro-F1 >= 0.98 | | 0.9843 | pass |
 | 4. H.264 CRF 35 macro-F1 >= 0.95 | | 0.9676 | pass |
