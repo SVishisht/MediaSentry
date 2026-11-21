@@ -298,10 +298,10 @@ apt (now `scripts/setup_linux.sh`).
   system memory with `av_hwframe_transfer_data`, and otherwise falls back to software with a
   `hwaccel_unavailable: <reason>` warning. Reports record `hwaccel_requested`, `hwaccel_used`
   and `hardware_frames` under `performance`.
-- Verified here: only the fallback (Linux has no VideoToolbox; `Pipeline.HwaccelFallsBackToSoftwareOrAgreesWithIt`
-  checks identical features after fallback). The hardware path compiles on Linux but is
-  verified only when the same test runs on a Mac, where it requires >= 99% label agreement
-  with software decoding. Steps: `docs/REPRODUCING.md`.
+- Verification: on Linux only the fallback runs (`Pipeline.HwaccelFallsBackToSoftwareOrAgreesWithIt`
+  checks identical features after fallback). On a Mac the same test requires >= 99% label
+  agreement with software decoding; on an Apple M3 Pro it decoded in hardware and agreed on
+  100 of 100 frames. It was also slower there (D35).
 
 ## D25. HTML report is static
 
@@ -419,3 +419,16 @@ apt (now `scripts/setup_linux.sh`).
   this evidence. Switching changes the video features slightly, so every real-content
   evaluation and the benchmark would have to be rerun; that is the next change to make, not one
   to slip in after the results were written.
+
+## D35. Apple M3 Pro benchmark: VideoToolbox stays opt-in
+
+- Context: the full benchmark on a MacBook Pro (Apple M3 Pro, `bench/results/macos/`, code
+  identical to `48cc8b0`) measured VideoToolbox decoding at 199.0 fps against 317.3 fps in
+  software (-37.3%; decode-only 322.2 vs 645.9 fps), with labels matching software decoding.
+  The luma fast path was slower there as well (-4.7%, ranges overlap).
+- Decision: keep `hwaccel` defaulting to `none`; hardware decoding remains an option for
+  machines where it helps. The luma fast path result adds a second machine to D34, which stays
+  the next change.
+- Also found: with every frame analyzed, the decode thread (decode plus conversion) accounts for
+  almost all of the wall time from 2 threads on, which is why 4 -> 8 threads adds nothing at
+  720p. Moving conversion into the workers is the candidate fix.

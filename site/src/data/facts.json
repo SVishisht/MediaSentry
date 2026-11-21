@@ -213,5 +213,11 @@
   "cores": 2,
   "fps_2t": 208.00647674666354,
   "realtime_2t": 6.933549224888784
+ },
+ "speed_mac": {
+  "source": "bench/results/macos/matrix_720p_every_frame.json",
+  "cpu": "Apple M3 Pro",
+  "fps_2t": 638.4564110290152,
+  "realtime_2t": 21.28188036763384
  }
 }

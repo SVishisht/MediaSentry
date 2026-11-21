@@ -1,6 +1,7 @@
 # MediaSentry performance
 
-> The tables on this page are from a shared 2-core Linux cloud VM (x86_64), not a Mac.
+> Two machines were measured. The main tables are from a shared 2-core Linux cloud VM (x86_64);
+> the MacBook Pro (Apple M3 Pro) results are in [macOS (Apple M3 Pro)](#macos-apple-m3-pro).
 
 Raw results: `bench/results/*.json` (one file per run, each with its exact command and system
 description). Rendered tables: `bench/results/summary.md`
@@ -191,7 +192,90 @@ Findings:
    smaller bound does not show in peak RSS, so on this evidence the BGR path is the better
    default here. It stays on for now because switching it changes the video features and would
    need the real-content evaluations rerun (D28); scaling the decoder's Y plane directly (no
-   matrix) is the untried alternative. The Mac benchmark measures the same pair on ARM.
+   matrix) is the untried alternative. On the Apple M3 Pro it was also slower (-4.7%, see
+   below).
+
+## macOS (Apple M3 Pro)
+
+Raw results: `bench/results/macos/*.json`; rendered tables: `bench/results/macos/summary.md`.
+Same inputs, method and repetitions as above (`BENCH_OUT=bench/results/macos scripts/bench.sh`);
+the thread list is 1, 2, 4 and 8.
+
+| item | value |
+|---|---|
+| Machine | MacBook Pro |
+| CPU | Apple M3 Pro, 11 logical cores |
+| RAM | 18.0 GiB |
+| OS | macOS 26.6 (Darwin 25.6.0), arm64 |
+| Compiler | Clang 17.0.0, build type Release |
+| FFmpeg | libavformat 63.1.102, libavcodec 63.1.102, libavutil 61.1.102, libswscale 10.1.102 |
+| OpenCV | 5.1.0 |
+| Code | `git_commit: 0535b7a8ea89`, no `-dirty` suffix. Source, config and model are identical to `48cc8b0` (the VM run); the commits in between change only docs, site data and benchmark results |
+
+Processing fps, median (min-max) of 5 runs:
+
+| input | sampling | 1 thread | 2 threads | 4 threads | 8 threads | decode-only fps (2 threads) |
+|---|---|---|---|---|---|---|
+| 720p 60 s | every frame | 317.3 (312.8-323.7) | 638.5 (629.2-641.9) | 805.7 (784.2-808.9) | 799.8 (485.1-810.9) | 930.6 |
+| 720p 60 s | 5 fps | 563.3 (544.9-572.6) | 812.8 (769.9-860.0) | 1151.5 (1124.2-1177.3) | 1390.7 (1264.3-1477.2) | 903.8 |
+| 1080p 30 s | every frame | 195.6 (187.9-199.8) | 350.2 (317.3-356.7) | 472.7 (450.2-477.4) | 523.5 (513.2-528.3) | 482.7 |
+| 1080p 30 s | 5 fps | 309.8 (300.1-316.3) | 467.3 (448.6-468.0) | 657.8 (656.8-658.1) | 833.7 (791.9-836.4) | 499.1 |
+
+Realtime factor (median) and peak RSS (MiB):
+
+| input | sampling | 1 thread | 2 threads | 4 threads | 8 threads |
+|---|---|---|---|---|---|
+| 720p 60 s | every frame | 10.58 / 50.8 | 21.28 / 60.7 | 26.86 / 75.9 | 26.66 / 105.4 |
+| 720p 60 s | 5 fps | 18.78 / 44.6 | 27.09 / 52.7 | 38.38 / 65.3 | 46.36 / 89.7 |
+| 1080p 30 s | every frame | 6.52 / 58.8 | 11.67 / 74.1 | 15.76 / 101.7 | 17.45 / 135.1 |
+| 1080p 30 s | 5 fps | 10.33 / 58.4 | 15.58 / 70.0 | 21.93 / 90.2 | 27.79 / 133.8 |
+
+Against the VM, the M3 Pro is 2.0-2.2x faster at 1 thread and 2.4-3.1x faster at 2 threads
+across the four rows. The OS, compiler, FFmpeg and OpenCV versions differ too, so this compares
+the two setups, not the CPUs alone.
+
+### Reading the scaling
+
+- **Every frame** stops scaling at about 4 threads: 1 -> 2 threads +101.2% (720p) and +79.0%
+  (1080p), 2 -> 4 +26.2% and +35.0%, 4 -> 8 -0.7% and +10.7%. Conversion runs on the decode
+  thread (`src/pipeline/pipeline.cpp`), and from 2 threads on that thread's own work accounts
+  for almost all of the wall time: decode plus convert/scale stage time is 2.785 of 2.819 s at
+  2 threads, 2.198 of 2.234 s at 4 and 2.220 of 2.251 s at 8 (720p). The workers wait for it,
+  so moving conversion into the workers is the next speed-up to try (not yet tried). One of the
+  five 720p runs at 8 threads was slow (485.1 fps); the median is not affected.
+- **5 fps** is decode-bound as on the VM: from 2 threads on, the pipeline runs at 88-94% of the
+  decode-only rate on both clips, and it keeps scaling to 8 threads because the decoder's frame
+  threads follow `--threads`.
+- Peak RSS grows with thread count (decoder frame threads), from 44.6 MiB to 135.1 MiB.
+
+### Optimization pairs
+
+`bench_720p.mp4`, same session, 5 runs after 1 warm-up:
+
+| # | optimization | configuration | off: fps | on: fps | change | wall s off -> on |
+|---|---|---|---|---|---|---|
+| 1 | Fused convert+scale | every frame, 1 thread | 224.6 (222.7-225.6) | 326.9 (324.5-328.3) | **+45.5%** | 8.013 -> 5.506 |
+| 2 | Convert only sampled frames | 5 fps, 1 thread | 419.2 (418.4-421.6) | 576.3 (575.6-581.3) | **+37.5%** | 4.293 -> 3.123 |
+| 3 | Frame-buffer pool | every frame, 2 threads | 636.4 (606.8-654.5) | 612.7 (582.1-619.1) | -3.7% (ranges overlap) | 2.829 -> 2.938 |
+| 4 | OpenCV threads limited to 1 | every frame, 2 threads | 605.4 (550.5-614.0) | 601.8 (579.8-630.2) | -0.6% (ranges overlap) | 2.973 -> 2.991 |
+| 5 | Luma fast path | every frame, 1 thread | 316.9 (308.8-336.9) | 302.2 (258.6-319.2) | -4.7% (ranges overlap) | 5.680 -> 5.957 |
+| 6 | VideoToolbox hardware decoding vs software | every frame, 1 thread | 317.3 (299.0-322.4) | 199.0 (194.1-206.8) | **-37.3%** (slower) | 5.673 -> 9.046 |
+
+- **1 and 2** hold on ARM, a little smaller than on the VM (+51.4% and +45.4%).
+- **3**: no measurable effect, as on the VM.
+- **4**: no measurable effect here (+5.5% on the VM). OpenCV's default on this machine is 11
+  threads.
+- **5**: the same pattern as on the VM: convert/scale 1.178 -> 1.508 s, features 1.550 ->
+  1.471 s. Two machines and two CPU architectures now agree that the BGR path is the better
+  default (D34).
+- **6**: VideoToolbox decodes correctly (the report records `hwaccel_used: videotoolbox`, and
+  its labels matched software decoding on 100 of 100 frames), but on these clips it is slower:
+  the decode-only rate halves (645.9 -> 322.2 fps) and decode plus convert/scale goes from
+  4.148 s to 6.324 s. Hardware frames are copied back to system memory before conversion
+  (`av_hwframe_transfer_data`). The features stage also rose (1.398 -> 2.289 s) although its
+  code does not change with the decoder, so part of the gap may be scheduling rather than
+  decoding. This was not profiled. Hardware decoding stays opt-in (`hwaccel` defaults to
+  `none`).
 
 ## Reproduce
 
@@ -199,5 +283,6 @@ Findings:
 scripts/build.sh            # release preset
 scripts/train.sh            # if models/model.json is missing
 scripts/bench.sh            # full run, about 40 minutes on the 2-core VM
+caffeinate -i env BENCH_OUT=bench/results/macos scripts/bench.sh   # macOS, keeps the Mac awake
 BENCH_QUICK=1 scripts/bench.sh   # 10 s inputs, 2 repetitions: smoke test, not for quoting
 ```

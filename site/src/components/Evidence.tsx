@@ -24,6 +24,7 @@ interface Facts {
     false_freezes_on_moving_clips: number
   }
   speed: { cpu: string; cores: number; fps_2t: number; realtime_2t: number }
+  speed_mac: { cpu: string; fps_2t: number; realtime_2t: number }
 }
 const facts = factsJson as unknown as Facts
 
@@ -166,7 +167,7 @@ export function Evidence() {
 
         <dl className="mt-16 grid gap-px overflow-hidden rounded-[22px] border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-4">
           {[
-            [`${facts.speed.realtime_2t.toFixed(1)}x`, `faster than playback for 720p video, on a ${facts.speed.cores}-core cloud machine (${Math.round(facts.speed.fps_2t)} frames a second)`],
+            [`${facts.speed_mac.realtime_2t.toFixed(1)}x`, `faster than playback for 720p video on an ${facts.speed_mac.cpu} laptop (${Math.round(facts.speed_mac.fps_2t)} frames a second; ${facts.speed.realtime_2t.toFixed(1)}x on a ${facts.speed.cores}-core cloud machine)`],
             [
               `${Math.round(frozen.recall * 100)}%`,
               `of ${frozen.truth_intervals} freezes planted in generated test clips were found, with ${facts.temporal.false_freezes_on_moving_clips} false alarms in clips that keep moving`,

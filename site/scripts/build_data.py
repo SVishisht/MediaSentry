@@ -47,6 +47,8 @@ def facts() -> dict:
     t = load("models/temporal_metrics.json")
     bench = load("bench/results/matrix_720p_every_frame.json")
     by_t = {c["threads"]: c for c in bench["configurations"]}
+    mac = load("bench/results/macos/matrix_720p_every_frame.json")
+    mac_t = {c["threads"]: c for c in mac["configurations"]}
 
     def video(rel: str) -> dict:
         r = load(rel)
@@ -87,6 +89,11 @@ def facts() -> dict:
             "source": "bench/results/matrix_720p_every_frame.json",
             "cpu": bench["system"]["cpu_model"], "cores": bench["system"]["logical_cores"],
             "fps_2t": by_t[2]["processing_fps"]["median"], "realtime_2t": by_t[2]["realtime_factor"]["median"],
+        },
+        "speed_mac": {
+            "source": "bench/results/macos/matrix_720p_every_frame.json",
+            "cpu": mac["system"]["cpu_model"],
+            "fps_2t": mac_t[2]["processing_fps"]["median"], "realtime_2t": mac_t[2]["realtime_factor"]["median"],
         },
     }
 
