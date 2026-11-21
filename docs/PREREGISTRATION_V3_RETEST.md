@@ -57,7 +57,7 @@ any clip was analyzed:
 | `fruit-and-vegetable-detection.mp4` | 960x540, 59.94 fps, 60.6 s | produce passing on a belt in front of a plain wall; in focus, normal exposure, little texture | yes |
 
 
-## Result (run after the label check commit `bb1ed44`)
+## Result (run after the label check commit `1edb61b`)
 
 | | frames scored | v2 accuracy | v3 accuracy | rule baseline (v2 thresholds) |
 |---|---|---|---|---|

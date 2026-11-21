@@ -31,7 +31,7 @@ FEATURE_NAMES = [
 V1_FEATURE_COUNT = 10
 # Candidates evaluated for v2 and rejected by the pre-registered rule (training split only):
 # fine_detail_ratio, blockiness, noise_sigma. Numbers: models/feature_selection.json; the
-# extractor that computed them is in commit f7761c0.
+# extractor that computed them is in commit 663dd3a.
 
 # Monotonic transforms applied before scaling; recorded in the model JSON and re-applied by
 # the C++ inference code.

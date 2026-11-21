@@ -70,7 +70,7 @@ was analyzed:
 | `worker-zone-detection.mp4` | 1920x1080, 59.94 fps, 75.9 s | warehouse floor with painted zones, a worker in a hi-vis vest walks; in focus, normal exposure | yes |
 
 
-## Result (run after the label check commit `0b61b47`)
+## Result (run after the label check commit `d5c7d0e`)
 
 | rule | measured | result |
 |---|---|---|

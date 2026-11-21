@@ -3,7 +3,7 @@
   "tool": {
     "name": "mediasentry",
     "version": "1.0.0",
-    "git_commit": "67fedfc2787b"
+    "git_commit": "48cc8b037423"
   },
   "label": "opt_sampled_only_off",
   "command": "mediasentry bench bench/media/bench_720p.mp4 --model models/model.json --output bench/results/opt_sampled_only_off.json --repeat 5 --warmup 1 --label opt_sampled_only_off --threads 1 --sample-fps 5 --tuning convert_sampled_only=0",

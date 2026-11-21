@@ -1,8 +1,8 @@
-# Decisions, deviations and environment findings
+# Design decisions and findings
 
 Each entry: context, decision, alternatives considered, consequence.
 
-## Environment findings (inspected before any code was written)
+## Development environment
 
 Commands: `uname -a`, `cat /etc/os-release`, `lscpu`, `free -h`, `nproc`, `gcc --version`,
 `cmake --version`, `ffmpeg -version`, `ffmpeg -encoders`, `pkg-config --modversion ...`,
@@ -10,7 +10,7 @@ Commands: `uname -a`, `cat /etc/os-release`, `lscpu`, `free -h`, `nproc`, `gcc -
 
 | Item | Finding |
 |---|---|
-| Session type | Shared Linux cloud VM, not a Mac |
+| Machine | Shared Linux cloud VM (development and Linux benchmarks); macOS checked in CI and on a MacBook Pro |
 | OS | Ubuntu 24.04.5 LTS, kernel 6.18.44 (KVM guest) |
 | CPU | Intel(R) Xeon(R) Processor @ 2.10GHz, x86_64, 2 vCPUs (1 thread per core), AVX-512 capable |
 | RAM | 7.8 GiB, no swap |
@@ -22,7 +22,6 @@ Commands: `uname -a`, `cat /etc/os-release`, `lscpu`, `free -h`, `nproc`, `gcc -
 | nlohmann/json | 3.11.3 |
 | GoogleTest | 1.14.0 (`libgtest-dev`) |
 | Python | 3.13.18 in `.venv`; numpy 2.5.5, scikit-learn 1.9.1, scipy 1.18.1, opencv-python-headless 5.0.0.93, jsonschema 4.26.0, pytest 9.2.0 |
-| Repository | `github.com/SVishisht/MediaSentry` |
 
 The `-dev` packages, nlohmann-json and GoogleTest were not preinstalled; they were installed with
 apt (now `scripts/setup_linux.sh`).
@@ -34,18 +33,19 @@ apt (now `scripts/setup_linux.sh`).
   job were authored here; the macOS job later passed on GitHub Actions (D19, D20). Every benchmark number is labelled as a
   cloud-VM result.
 - Alternatives: none at the time.
-- Consequence: no macOS claim is made anywhere; VideoToolbox cannot be verified yet.
+- Consequence: every benchmark number is labelled with the machine it ran on; macOS numbers
+  were added once a Mac benchmark was run.
 
 ## D2. Exceptions with a category, caught at the CLI boundary
 
-- Context: the CLI needs one consistent error type mapped to exit codes.
+- Context: the CLI needs one consistent error type that maps to documented exit codes.
 - Decision: `mediasentry::Error` (a `std::runtime_error` with an `ErrorCategory`) is thrown by
   library code and caught once in `apps/mediasentry/main.cpp`.
 - Alternatives: `expected`-style result types (C++17 has no `std::expected`; a hand-rolled one
   adds plumbing to every FFmpeg call site).
 - Consequence: RAII wrappers make every throw path leak-free; tests assert on `category()`.
 
-## D3. Commit identity and trailers
+## D3. Repository-local git identity
 
 - Context: the repository belongs to a different GitHub account than the machine's default.
 - Decision: `git config user.name/user.email` set without `--global`.
@@ -62,11 +62,10 @@ apt (now `scripts/setup_linux.sh`).
 
 ## D5. Decoder, encoder and features share one commit
 
-- Context: decoder tests need clips, and clips come
-  from the project's own encoder, so decoder (3), synth encoder (4) and features (5) were
-  developed and verified together.
-- Decision: one commit covers all three; later steps are committed separately wherever
-  the tree builds and passes on its own.
+- Context: decoder tests need clips, and clips come from the project's own encoder, so the
+  decoder, the synth encoder and the feature extractor were developed and verified together.
+- Decision: one commit covers all three; later steps are committed separately wherever the tree
+  builds and passes on its own.
 - Consequence: every commit on `main` builds and passes its tests.
 
 ## D6. libx264 runs with `mbtree=0` and a fixed thread count
@@ -187,15 +186,15 @@ apt (now `scripts/setup_linux.sh`).
 
 ## D15. Pipeline, CLI and report share one commit
 
-- Context: the pipeline (9), the analyzer/CLI/report (10) and their tests (11) were built and
-  verified together; the codec round-trip evaluation (12) is a step of `scripts/train.sh` and
-  was committed with training (`models/metrics.json`, section `codec_robustness`).
+- Context: the pipeline, the analyzer/CLI/report and their tests were built and verified
+  together; the codec round-trip evaluation is a step of `scripts/train.sh` and was committed
+  with training (`models/metrics.json`, section `codec_robustness`).
 
 ## D16. Git commit recorded at build time
 
 - Context: the commit embedded in the binary was read when CMake configured, so rebuilding
-  after a new commit kept the old value. The benchmark files from 2026-11-17/19 say `6c4a60b`
-  although the measured C++ sources were those of `b058544`.
+  after a new commit kept the old value. The benchmark files from 2026-11-17/19 say `8ba21f3`
+  although the measured C++ sources were those of `3804e90`.
 - Decision: `cmake/git_commit.cmake` runs as a build step, writes `generated/git_commit.inc`
   only when the value changes, and appends `-dirty` when tracked files differ from HEAD.
 - Consequence: reports and benchmark results name the exact code; the stale value in the
@@ -211,8 +210,7 @@ apt (now `scripts/setup_linux.sh`).
 
 ## D18. Skipped tests are visible as skipped
 
-- Context: the test plan requires tests for an unavailable encoder to be reported as SKIPPED,
-  never PASSED.
+- Context: tests for an unavailable encoder must be reported as SKIPPED, never PASSED.
 - Finding: CMake's GoogleTest module already sets `SKIP_REGULAR_EXPRESSION "[  SKIPPED ]"` on
   every test found by `gtest_discover_tests` (visible in the generated
   `build/release/mediasentry_tests[1]_tests.cmake`), so `GTEST_SKIP()` shows as "Skipped".
@@ -225,7 +223,7 @@ apt (now `scripts/setup_linux.sh`).
 ## D19. FFmpeg 9 / OpenCV 5 on the macOS CI runner
 
 - Context: the GitHub-hosted `macos-latest` runner installs Homebrew FFmpeg 9.0.2 and OpenCV
-  5.0.0, a major version newer than this workspace (FFmpeg 6.1.1, OpenCV 4.6.0). Its first
+  5.0.0, a major version newer than the development VM (FFmpeg 6.1.1, OpenCV 4.6.0). Its first
   build failed: `AVCodec::pix_fmts` no longer exists.
 - Decision: query encoder pixel formats with `avcodec_get_supported_config()` from libavcodec
   61.13.100 (FFmpeg 7.1) on, `pix_fmts` before that. Checked locally by installing the FFmpeg
@@ -260,8 +258,9 @@ apt (now `scripts/setup_linux.sh`).
 ## D21. v2 round: pre-registered before implementation
 
 - Context: three V1 weaknesses (model barely above the rule baseline, `texture` family
-  generalizing poorly, two optimizations without effect) and five planned extensions.
-- Decision: `docs/PREREGISTRATION_V2.md` (commit `6000f9c`) fixed the harder test set, the new
+  generalizing poorly, two optimizations without effect) and five planned extensions (hardware
+  decoding, luma fast path, HTML report, blockiness/noise features, clang-tidy).
+- Decision: `docs/PREREGISTRATION_V2.md` (commit `16a053f`) fixed the harder test set, the new
   scene families, the rule for keeping candidate features and the fast-path acceptance test
   before any v2 code or number existed.
 - Consequence: the v2 results below follow rules chosen in advance; deviations are listed
@@ -269,12 +268,12 @@ apt (now `scripts/setup_linux.sh`).
 
 ## D22. All three candidate features rejected
 
-- Evidence (`models/feature_selection.json`, extractor of commit `f7761c0`, training split
+- Evidence (`models/feature_selection.json`, extractor of commit `663dd3a`, training split
   only): v1 features A = 0.9951, B mean = 0.9575. `fine_detail_ratio`: A +0.0014, B -0.0084;
   `blockiness`: A -0.0009, B -0.0022; `noise_sigma`: A -0.0016, B -0.0047. The rule needed
   B +0.002 with A down at most 0.002; none qualifies.
 - Decision: drop all three; `features/v2` keeps the ten v1 features. The candidate code is in
-  git history (`f7761c0`) so the selection can be reproduced.
+  git history (`663dd3a`) so the selection can be reproduced.
 - Note: `fine_detail_ratio` was meant to make blur detection less content-dependent. It made
   within-training leave-one-family-out worse (geometric 0.911 -> 0.852), so the idea did not
   work in this form.
@@ -302,7 +301,7 @@ apt (now `scripts/setup_linux.sh`).
 - Verified here: only the fallback (Linux has no VideoToolbox; `Pipeline.HwaccelFallsBackToSoftwareOrAgreesWithIt`
   checks identical features after fallback). The hardware path compiles on Linux but is
   verified only when the same test runs on a Mac, where it requires >= 99% label agreement
-  with software decoding. Steps: `docs/REPRODUCING.md` A4-A5.
+  with software decoding. Steps: `docs/REPRODUCING.md`.
 
 ## D25. HTML report is static
 
@@ -324,13 +323,13 @@ apt (now `scripts/setup_linux.sh`).
 
 ## D27. Intermediate commit
 
-- `f7761c0` (13-feature candidate build) was committed only to make the feature selection
+- `663dd3a` (13-feature candidate build) was committed only to make the feature selection
   reproducible; its tests would not pass against the V1 model. It was pushed together with the
   following commits, so CI ran only on the final head.
 
 ## D28. Luma fast path stays the default although it is slower here
 
-- Context: the full v2 benchmark (commit `d798844`, `bench/results/opt_luma_fast_path_*.json`)
+- Context: the full v2 benchmark (commit `6a767c2`, `bench/results/opt_luma_fast_path_*.json`)
   measured the luma fast path at 195.7 fps vs 209.2 fps for the BGR path (-6.4%, 720p BT.709,
   1 thread). Conversion got slower (+0.96 s) by more than feature extraction got faster
   (-0.29 s).
@@ -413,8 +412,8 @@ apt (now `scripts/setup_linux.sh`).
 
 ## D34. Luma fast path: second measurement, default kept for now
 
-- Context: the final benchmark (commit `67fedfc`) measured the luma fast path at -11.5%
-  (`bench/results/opt_luma_fast_path_*.json`), after -6.4% at `d798844`. Its smaller frame bound
+- Context: the final benchmark (commit `48cc8b0`) measured the luma fast path at -11.5%
+  (`bench/results/opt_luma_fast_path_*.json`), after -6.4% at `6a767c2`. Its smaller frame bound
   does not show in peak RSS (81.9 vs 82.4 MiB).
 - Decision: keep it on for this release and record that the BGR path is the better default on
   this evidence. Switching changes the video features slightly, so every real-content

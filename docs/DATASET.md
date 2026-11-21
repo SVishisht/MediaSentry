@@ -78,7 +78,7 @@ Labels come from the generation parameters, never from feature values. Each defe
 ## Hard set (`--hard`, pre-registered in `docs/PREREGISTRATION_V2.md`)
 
 The normal ranges leave wide gaps between classes, so both the model and the rule baseline
-score about 0.99. The hard set narrows those gaps. Its ranges were committed (`6000f9c`) before
+score about 0.99. The hard set narrows those gaps. Its ranges were committed (`16a053f`) before
 any hard-set image was generated or scored. It uses the same scenes as the normal set (same
 seed) with a separate random stream for the degradations, and only the 54 *test* scenes are
 scored, so no training scene is ever evaluated.

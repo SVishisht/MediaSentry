@@ -5,7 +5,7 @@ Its purpose is to fix the definitions and decision rules in advance, so results 
 shaped by choosing them afterwards. Any later deviation is listed at the end of
 `docs/EVALUATION.md` with its reason.
 
-Motivation (from the V1 results, `models/metrics.json` of commit `66a29ee`):
+Motivation (from the V1 results, `models/metrics.json` of commit `db61d32`):
 
 - The model beat the rule-based baseline by only 2 of 720 test images (macro-F1 0.9958 vs
   0.9931), because the V1 test set has wide gaps between classes.

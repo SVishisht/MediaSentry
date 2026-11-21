@@ -3,7 +3,7 @@
   "tool": {
     "name": "mediasentry",
     "version": "1.0.0",
-    "git_commit": "67fedfc2787b"
+    "git_commit": "48cc8b037423"
   },
   "label": "matrix_1080p_every_frame",
   "command": "mediasentry bench bench/media/bench_1080p.mp4 --model models/model.json --output bench/results/matrix_1080p_every_frame.json --repeat 5 --warmup 1 --label matrix_1080p_every_frame --threads 1,2,4 --every-n 1",

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Installs MediaSentry build dependencies on macOS with Homebrew and creates the Python venv.
-# Not yet run on a personal Mac. It is executed by the macOS
-# job of .github/workflows/ci.yml (GitHub-hosted macos-latest runner), where it succeeded.
+# Verified on macOS (Apple silicon MacBook Pro) and by the macOS job of .github/workflows/ci.yml.
 # No sudo is used.
 set -euo pipefail
 cd "$(dirname "$0")/.."

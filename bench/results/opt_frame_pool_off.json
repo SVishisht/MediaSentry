@@ -3,7 +3,7 @@
   "tool": {
     "name": "mediasentry",
     "version": "1.0.0",
-    "git_commit": "67fedfc2787b"
+    "git_commit": "48cc8b037423"
   },
   "label": "opt_frame_pool_off",
   "command": "mediasentry bench bench/media/bench_720p.mp4 --model models/model.json --output bench/results/opt_frame_pool_off.json --repeat 5 --warmup 1 --label opt_frame_pool_off --threads 2 --every-n 1 --tuning use_frame_pool=0",

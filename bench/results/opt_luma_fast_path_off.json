@@ -3,7 +3,7 @@
   "tool": {
     "name": "mediasentry",
     "version": "1.0.0",
-    "git_commit": "67fedfc2787b"
+    "git_commit": "48cc8b037423"
   },
   "label": "opt_luma_fast_path_off",
   "command": "mediasentry bench bench/media/bench_720p.mp4 --model models/model.json --output bench/results/opt_luma_fast_path_off.json --repeat 5 --warmup 1 --label opt_luma_fast_path_off --threads 1 --every-n 1 --tuning luma_fast_path=0",

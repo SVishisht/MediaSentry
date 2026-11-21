@@ -1,8 +1,6 @@
 # MediaSentry performance
 
-> **All numbers on this page are cloud-VM results**, measured on a shared 2-core Linux VM in a
-> cloud VM. They are not Mac results. `scripts/bench.sh` is kept runnable so the
-> same measurements can be repeated on a Mac.
+> The tables on this page are from a shared 2-core Linux cloud VM (x86_64), not a Mac.
 
 Raw results: `bench/results/*.json` (one file per run, each with its exact command and system
 description). Rendered tables: `bench/results/summary.md`
@@ -22,19 +20,19 @@ description). Rendered tables: `bench/results/summary.md`
 | OpenCV | 4.6.0 |
 | Model | `lr-b2383c5e2efc-s20261117` (`features/v2`) |
 
-**Code version.** Every result file records `git_commit: 67fedfc2787b`, and the tree was clean
+**Code version.** Every result file records `git_commit: 48cc8b037423`, and the tree was clean
 when the binary was built and the benchmark ran (no `-dirty` suffix). This is the code with the
 relative blur check on by default. The whole benchmark, the thread/sampling matrix and all five
 optimization pairs, ran in one session on 2026-11-20 with
 `BENCH_OUT=bench/results scripts/bench.sh`.
 
 **Earlier runs are not comparable.** The VM changes between sessions. The previous full run
-(commit `d798844`, the same day) reported a 2.30 GHz CPU and measured 275.1 fps for 720p every
+(commit `6a767c2`, the same day) reported a 2.30 GHz CPU and measured 275.1 fps for 720p every
 frame at 2 threads; this one reports 2.10 GHz and 208.0 fps. The only code change between them
 in the measured path is the relative blur check, which costs 0.157 s of the 12.5 s wall time in
 that configuration at 1 thread (the whole `temporal` stage). So most of the difference is the
 host, and this page quotes only the current run. Older runs are in git history
-(`git show d798844:bench/results/summary.md`, `git show 66a29ee:bench/results/summary.md`).
+(`git show 6a767c2:bench/results/summary.md`, `git show db61d32:bench/results/summary.md`).
 
 ## Method
 
@@ -120,7 +118,7 @@ full-resolution frames). The 60 s 720p file (1800 frames) peaks lower than the 3
 The threaded pipeline holds analysis frames only in a fixed `FramePool` of
 `queue_capacity + threads + 1` buffers (default `queue_capacity` 8). A buffer goes back to the
 pool only after its result has been emitted in order, so the pool bounds the queue, the workers
-and the reorder buffer together. Measured on `bench_720p.mp4` at commit `d798844` (unchanged since)
+and the reorder buffer together. Measured on `bench_720p.mp4` at commit `6a767c2` (unchanged since)
 (`mediasentry analyze ... --threads N --max-frames 300`, `performance` section of the report):
 
 | threads | pool size | buffer bytes (640x360 luma) | frame-buffer bound | pool high water | queue high water |

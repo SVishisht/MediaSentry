@@ -5,7 +5,7 @@
 > content** (public photographs and eight real videos from three sources) with defects added by
 > code at known times, so its labels are exact. Defects produced by a real camera (a phone
 > that actually loses focus) are still unmeasured; that test needs recordings
-> (`docs/REPRODUCING.md`, part B).
+> (`docs/REPRODUCING.md`).
 
 **Headline.** On eight real videos the shipped analyzer labels 2,171 of 2,187 sampled frames
 correctly (99.3%). The check's settings were chosen on the first five, so the fair test is the
@@ -13,22 +13,22 @@ last three, which it had never seen: 765 of 765. Getting there took one failed
 model change and a new method; every step was pre-registered and every outcome is reported in
 section 10.
 
-The v2 round was pre-registered in `docs/PREREGISTRATION_V2.md` (commit `6000f9c`) before any
-v2 code or number existed. V1 numbers (commit `66a29ee`) are kept below for comparison.
+The v2 round was pre-registered in `docs/PREREGISTRATION_V2.md` (commit `16a053f`) before any
+v2 code or number existed. V1 numbers (commit `db61d32`) are kept below for comparison.
 
 Sources (all committed, all produced by commands that were run):
 
 | file | produced by |
 |---|---|
 | `models/metrics.json`, `models/evaluation.md` | `scripts/train.sh` (training, test split, baseline, LOFO, codec round trip, hard set) |
-| `models/feature_selection.json` | `python -m mediasentry_ml.select_features` on the 13-feature build of commit `f7761c0` |
+| `models/feature_selection.json` | `python -m mediasentry_ml.select_features` on the 13-feature build of commit `663dd3a` |
 | `models/fastpath_parity.json`, `models/fastpath_parity.md` | `python -m mediasentry_ml.fastpath_parity` |
 | `models/model.json`, `tests/fixtures/parity_cases.json` | `scripts/train.sh` |
 | `models/temporal_metrics.json`, `models/temporal_evaluation.md` | `scripts/eval_temporal.sh` |
 
 ## 1. V1 vs v2 at a glance
 
-| measure | V1 (`66a29ee`) | v2 (this version) |
+| measure | V1 (`db61d32`) | v2 (this version) |
 |---|---|---|
 | Scene families / scenes / images | 6 / 180 / 3,600 | 9 / 270 / 5,400 |
 | Feature schema | `features/v1` | `features/v2` (same ten features, luma fast path for video) |
@@ -295,4 +295,4 @@ inside a moving clip (D33).
 
 Defects that a real camera produces (focus hunting, auto-exposure swings, dropped frames) on real
 recordings. `scripts/eval_real.sh` scores hand-labelled clips; the steps are in
-`docs/REPRODUCING.md`, part B.
+`docs/REPRODUCING.md`.
