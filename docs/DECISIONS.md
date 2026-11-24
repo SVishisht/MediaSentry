@@ -432,3 +432,45 @@ apt (now `scripts/setup_linux.sh`).
 - Also found: with every frame analyzed, the decode thread (decode plus conversion) accounts for
   almost all of the wall time from 2 threads on, which is why 4 -> 8 threads adds nothing at
   720p. Moving conversion into the workers is the candidate fix.
+
+## D36. Conversion moved into the worker threads
+
+- Context: D35's stage timing showed the decode thread (decode plus conversion) setting the pace
+  from 2 threads on when every frame is analyzed.
+- Decision: the decode thread now only takes an FFmpeg reference to each sampled frame
+  (`DecodedFrame`, `av_frame_ref`, no pixel copy), stored with the frame's pool slot; the worker
+  that pops the job converts it with its own `FrameConverter` (own `SwsContext`) and drops the
+  reference. `--tuning convert_in_workers=0` keeps the old path for before/after measurement.
+- Evidence: +30.3% at 2 threads and +17.6% at 4 threads on the 2-core VM (720p every frame,
+  `bench/results/opt_convert_in_workers_*.json`, commit `03ff474`). Reports are byte-identical
+  to the old path (`Pipeline.TuningSwitchesDoNotChangeResultsExceptScalingPath`), and the
+  converter gives the same bytes as the decoder's own conversion for every path and rotation
+  (`DecoderConvert.FrameConverterMatchesDecoderExactly`).
+- Cost: decoded frames now stay alive until converted, at most `queue_capacity + threads + 1` of
+  them; peak RSS rose from 112.0 to 142.8 MiB in that pair.
+- Checking: the change adds cross-thread ownership, so the C++ suite now also runs under
+  ThreadSanitizer (`tsan` preset, CI). FFmpeg and OpenCV are not instrumented: OpenCV's own
+  threading is off in that build, reports inside libavcodec/libavutil/libswscale and a GDAL
+  lock-order report are suppressed, and one test that deliberately turns on OpenCV's TBB pool is
+  skipped.
+- Not yet measured: the Apple M3 Pro results (`bench/results/macos/`) predate this change.
+
+## D37. Luma fast path stays the default (closes D34)
+
+- Context: the luma fast path was slower in every measurement: -13.2% at 1 thread and -11.6% at
+  2 threads on the VM (`03ff474`), -4.7% on the Apple M3 Pro. D34 named switching it off as the
+  next change.
+- What switching would take: the fast path is part of the pre-registered `features/v2` definition
+  (`docs/PREREGISTRATION_V2.md` section 4), so turning it off changes the feature schema. The
+  model version is derived from the feature table, which records the schema, so the model would
+  get a new version; the codec round-trip metrics, every real-content and temporal evaluation,
+  the demo and the site would have to be regenerated; and the real-content "never seen" result
+  would become a rerun on data already used.
+- Decision: keep it for this release. A 5-13% throughput gain does not justify redefining the
+  feature schema and re-running every evaluation after the results were written; the threading
+  change (D36) was the larger and result-neutral win.
+- For the next schema change: the BGR path also has a correctness argument, because it gives
+  video the same luma as the training images (BT.601 of the RGB picture). It should be made
+  together with that change and checked with the existing parity rule (label agreement >= 0.99,
+  mean `luma_mean` difference <= 0.01).
+

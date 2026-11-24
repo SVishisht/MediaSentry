@@ -13,7 +13,7 @@ flowchart LR
     A[analyze] --- I[inspect] --- S[synth] --- X[extract-features] --- B[bench]
   end
   subgraph lib["libmediasentry (C++17)"]
-    IO["io/<br/>VideoDecoder, VideoEncoder, image I/O<br/>(libavformat, libavcodec, libswscale)"]
+    IO["io/<br/>VideoDecoder, FrameConverter, VideoEncoder,<br/>image I/O (libavformat, libavcodec, libswscale)"]
     AN["analysis/<br/>FeatureExtractor, temporal detector,<br/>segmenter, feature table"]
     ML["ml/<br/>Model (JSON loader, softmax)"]
     PL["pipeline/<br/>BoundedQueue, FramePool,<br/>analyze_video, bench"]
@@ -33,7 +33,7 @@ flowchart LR
 | Directory | Responsibility |
 |---|---|
 | `include/mediasentry/core`, `src/core` | `Error` + `ErrorCategory`, `AnalysisConfig` (defaults, JSON config file, validation), `PipelineTuning`, version strings |
-| `io/` | RAII FFmpeg wrappers; `VideoDecoder` (demux, decode, metadata, timestamps, fused convert+scale to luma or BGR, rotation, optional VideoToolbox with software fallback); `VideoEncoder` (synthetic clips, codec round trip); image loading for the training set |
+| `io/` | RAII FFmpeg wrappers; `VideoDecoder` (demux, decode, metadata, timestamps, fused convert+scale to luma or BGR, rotation, optional VideoToolbox with software fallback); `DecodedFrame` and `FrameConverter` (the same conversion on another thread, from a frame reference); `VideoEncoder` (synthetic clips, codec round trip); image loading for the training set |
 | `analysis/` | `FeatureExtractor` (`features/v2`), frame signatures and freeze detection, hysteresis segmenter, `extract-features` table builder |
 | `ml/` | `Model`: validated loader for `mediasentry.model/1`, standardization, logits, stable softmax |
 | `pipeline/` | `BoundedQueue`, `FramePool`, timestamp/every-N sampler, `analyze_video` (sequential and threaded paths), `decode_only`, benchmark harness |

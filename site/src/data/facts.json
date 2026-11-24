@@ -211,8 +211,8 @@
   "source": "bench/results/matrix_720p_every_frame.json",
   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
   "cores": 2,
-  "fps_2t": 208.00647674666354,
-  "realtime_2t": 6.933549224888784
+  "fps_2t": 261.58397653330843,
+  "realtime_2t": 8.719465884443615
  },
  "speed_mac": {
   "source": "bench/results/macos/matrix_720p_every_frame.json",
