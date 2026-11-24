@@ -52,7 +52,8 @@ file --> VideoDecoder::read_frame  (every frame is decoded: inter-frame dependen
        FrameSampler  -- not sampled --> dropped without conversion
           | sampled (by timestamp, or every Nth frame)
           v
-       convert_current: ONE sws_scale call: native pixel format + range --> 8-bit luma (GRAY8)
+       convert (in the calling thread with --threads 1, in the workers otherwise):
+       ONE sws_scale call: native pixel format + range --> 8-bit luma (GRAY8)
           |                at analysis size (longer side = analysis_long_side, default 640;
           |                rotation applied). luma_fast_path=false converts to BGR instead.
           v
@@ -101,15 +102,26 @@ file --> VideoDecoder::read_frame  (every frame is decoded: inter-frame dependen
 `--threads N` (N > 1):
 
 ```text
-decode thread:   demux, decode, sample, acquire a FramePool slot, convert into it, push job
+decode thread:   demux, decode, sample, acquire a FramePool slot, take a reference to the
+                 decoded frame (no copy), push job
                     |
               BoundedQueue<Job> (capacity queue_capacity, default 8): push blocks when full
                     |
-N worker threads: features, inference, black flag, signature (one FeatureExtractor each)
+N worker threads: convert/scale the referenced frame into the slot's buffer (one
+                  FrameConverter each), drop the reference, then features, inference, black
+                  flag, signature (one FeatureExtractor each)
                     |
 calling thread:   reorder by sample index, compute signature differences in order,
                   return the slot to the pool, then freeze detection and segmentation
 ```
+
+- **Where conversion runs.** Conversion used to run on the decode thread. Stage timing on an
+  Apple M3 Pro showed that thread's decode plus conversion time equal to the whole wall time
+  from 2 threads on (D35), so conversion moved into the workers. A `DecodedFrame` is an FFmpeg
+  frame reference (`av_frame_ref`, no pixel copy) owned together with the pool slot; each
+  worker has its own `FrameConverter` (its own `SwsContext`), and the converter produces the
+  same bytes as `VideoDecoder::convert_current` (`DecoderConvert.FrameConverterMatchesDecoderExactly`).
+  `--tuning convert_in_workers=0` restores conversion on the decode thread for benchmarks.
 
 - **Determinism.** Everything that depends on order (signature differences, freeze runs,
   segments, counts) is computed after reordering, so the report is identical for any thread
@@ -119,6 +131,10 @@ calling thread:   reorder by sample index, compute signature differences in orde
 - **No oversubscription.** While more than one worker runs, `cv::setNumThreads(1)` is applied
   and restored afterwards. On the 2-core benchmark VM this made no measurable difference
   (`docs/PERFORMANCE.md`, optimization 4).
+- **Race checking.** The C++ suite also runs under ThreadSanitizer (`tsan` preset, CI). FFmpeg
+  and OpenCV are not instrumented, so OpenCV's own threading is off in that build and reports
+  inside libavcodec, libavutil and libswscale are suppressed (`tests/cpp/test_support.cpp`);
+  MediaSentry's queue, pool, frame hand-off and result buffers are checked.
 - **Errors and cancellation.** Any exception in a thread aborts the queue and the pool, wakes
   every blocked thread, joins all threads and is rethrown in the calling thread. SIGINT sets an
   atomic flag (the handler does nothing else); the decode loop polls it once per frame, and the
@@ -139,8 +155,11 @@ C = 1 with the luma fast path (default), 3 with luma_fast_path=false (7,603,200 
 ```
 
 The report records the bound and the observed high-water marks (`performance.frame_pool_*`).
-Not covered by this bound: FFmpeg's internal buffers (they grow with decoder threads and
-resolution) and the per-frame records kept for the report, which grow with the number of
+With conversion in the workers, each occupied slot can also hold a reference to one decoded
+frame at native resolution until a worker has converted it, so at most
+`queue_capacity + threads + 1` decoded frames are kept alive outside the decoder (11 x
+1,382,400 bytes for 720p yuv420p at 2 threads). Not covered by this bound: FFmpeg's internal
+buffers (they grow with decoder threads and resolution) and the per-frame records kept for the report, which grow with the number of
 sampled frames. Use `--no-frames` to keep them out of the report file.
 
 ## Hardware decoding (macOS, optional)

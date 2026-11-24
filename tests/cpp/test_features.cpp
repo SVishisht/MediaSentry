@@ -290,6 +290,9 @@ TEST(FeatureDeterminism, RepeatedAndIndependentExtractionAgree) {
 // and --threads N compute features with different OpenCV thread counts. Reports can only be
 // identical if features and signatures do not depend on OpenCV's thread count.
 TEST(FeatureDeterminism, IndependentOfOpenCvThreadCount) {
+#if defined(MEDIASENTRY_TSAN)
+  GTEST_SKIP() << "turns on OpenCV's TBB thread pool, which ThreadSanitizer cannot follow";
+#endif
   const int saved = cv::getNumThreads();
   std::vector<cv::Mat> frames;
   SceneRenderer renderer(640, 360, 77, true);

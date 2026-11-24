@@ -8,6 +8,7 @@
 #include <map>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 #include <opencv2/core.hpp>
 
@@ -164,11 +165,26 @@ void run_threaded(VideoDecoder& decoder, const AnalysisConfig& config, const Mod
   FramePool pool(static_cast<std::size_t>(pool_size), tuning.use_frame_pool);
   BoundedQueue<Job> jobs(static_cast<std::size_t>(config.queue_capacity));
 
+  // With convert_in_workers the decode thread only takes a reference to each sampled frame
+  // (held[slot], owned with the pool slot) and the worker that pops the job converts it into the
+  // slot's buffer, so conversion runs in parallel instead of on the decode thread. Each worker
+  // has its own converter (its own SwsContext). Declared before the threads so that they outlive
+  // them.
+  const bool convert_in_workers = tuning.convert_in_workers;
+  std::vector<DecodedFrame> held(convert_in_workers ? static_cast<std::size_t>(pool_size) : 0);
+  std::vector<FrameConverter> converters;
+  if (convert_in_workers) {
+    converters.reserve(static_cast<std::size_t>(threads));
+    for (int w = 0; w < threads; ++w) converters.emplace_back(decoder);
+  }
+  double worker_convert_seconds = 0.0;
+
   std::mutex results_mutex;
   std::condition_variable results_ready;
   std::deque<WorkResult> results;
   int active_workers = threads;
   double feature_seconds = 0.0, inference_seconds = 0.0, signature_seconds = 0.0;
+  // worker_convert_seconds (above) is also guarded by results_mutex.
 
   std::mutex error_mutex;
   std::exception_ptr error;
@@ -208,7 +224,8 @@ void run_threaded(VideoDecoder& decoder, const AnalysisConfig& config, const Mod
     pool.abort();
   };
 
-  // ---- Decode thread: demux, decode, sample, convert/scale into a pooled buffer ------------
+  // ---- Decode thread: demux, decode, sample, then convert/scale into a pooled buffer (or hand
+  //      a frame reference to the workers) ---------------------------------------------------
   group.threads.emplace_back([&] {
     try {
       FrameSampler sampler(config.sample_fps, config.every_n);
@@ -225,11 +242,12 @@ void run_threaded(VideoDecoder& decoder, const AnalysisConfig& config, const Mod
         }
         const int slot = pool.acquire();  // blocks: this is the back-pressure point
         if (slot < 0) break;
-        {
+        if (convert_in_workers) {
+          held[static_cast<std::size_t>(slot)] = decoder.ref_current();
+        } else {
           ScopedTimer timer(stats.convert_seconds);
           decoder.convert_current(pool.buffer(slot), config.analysis_long_side,
-                                  tuning.fused_convert,
-                                tuning.luma_fast_path);
+                                  tuning.fused_convert, tuning.luma_fast_path);
         }
         Job job;
         job.slot = slot;
@@ -245,13 +263,22 @@ void run_threaded(VideoDecoder& decoder, const AnalysisConfig& config, const Mod
     jobs.close();
   });
 
-  // ---- Workers: features + inference + signature -----------------------------------------
+  // ---- Workers: (conversion +) features + inference + signature --------------------------
   for (int w = 0; w < threads; ++w) {
-    group.threads.emplace_back([&] {
+    group.threads.emplace_back([&, w] {
       FrameAnalyzer analyzer;
+      double convert_seconds = 0.0;
       try {
         Job job;
         while (jobs.pop(job)) {
+          if (convert_in_workers) {
+            ScopedTimer timer(convert_seconds);
+            DecodedFrame& frame = held[static_cast<std::size_t>(job.slot)];
+            converters[static_cast<std::size_t>(w)].convert(
+                frame, pool.buffer(job.slot), config.analysis_long_side, tuning.fused_convert,
+                tuning.luma_fast_path);
+            frame.reset();  // the decoder's buffer can be reused as soon as it is converted
+          }
           WorkResult res;
           res.slot = job.slot;
           res.record.frame_index = job.frame_index;
@@ -272,6 +299,7 @@ void run_threaded(VideoDecoder& decoder, const AnalysisConfig& config, const Mod
       {
         std::lock_guard<std::mutex> lock(results_mutex);
         --active_workers;
+        worker_convert_seconds += convert_seconds;
         feature_seconds += analyzer.feature_seconds;
         inference_seconds += analyzer.inference_seconds;
         signature_seconds += analyzer.signature_seconds;
@@ -317,6 +345,7 @@ void run_threaded(VideoDecoder& decoder, const AnalysisConfig& config, const Mod
   }
   group.join_all();
   if (error) std::rethrow_exception(error);
+  stats.convert_seconds += worker_convert_seconds;
 
   result.timings.feature_seconds = feature_seconds;
   result.timings.inference_seconds = inference_seconds;

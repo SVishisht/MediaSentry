@@ -295,6 +295,52 @@ TEST(DecoderConvert, RotationMetadataIsReportedAndApplied) {
   }
 }
 
+// A FrameConverter on a frame reference gives the same bytes as the decoder's own conversion,
+// for every path (fused / two-step, BGR / luma) and rotation, and a reference taken earlier
+// stays valid while the decoder moves on.
+TEST(DecoderConvert, FrameConverterMatchesDecoderExactly) {
+  for (int rotation : {0, 90, 180, 270}) {
+    mstest::ClipSpec spec;
+    spec.seed = 5;
+    spec.duration = 1.0;
+    spec.rotation = rotation;
+    VideoDecoder decoder(mstest::ensure_clip(spec));
+    FrameConverter converter(decoder);
+    ASSERT_TRUE(decoder.read_frame());
+    DecodedFrame first = decoder.ref_current();
+    cv::Mat first_direct;
+    decoder.convert_current(first_direct, 320, true, true);
+    for (int i = 0; i < 5; ++i) ASSERT_TRUE(decoder.read_frame());
+    for (bool fused : {true, false}) {
+      for (bool luma : {true, false}) {
+        cv::Mat direct, via_ref;
+        decoder.convert_current(direct, 320, fused, luma);
+        DecodedFrame ref = decoder.ref_current();
+        converter.convert(ref, via_ref, 320, fused, luma);
+        ASSERT_EQ(direct.size(), via_ref.size()) << rotation;
+        ASSERT_EQ(direct.type(), via_ref.type()) << rotation;
+        EXPECT_EQ(cv::norm(direct, via_ref, cv::NORM_INF), 0.0) << rotation << fused << luma;
+      }
+    }
+    cv::Mat first_later;
+    converter.convert(first, first_later, 320, true, true);
+    EXPECT_EQ(cv::norm(first_direct, first_later, cv::NORM_INF), 0.0) << rotation;
+    first.reset();
+    EXPECT_TRUE(first.empty());
+  }
+}
+
+TEST(DecoderConvert, EmptyFrameReferenceIsRejected) {
+  mstest::ClipSpec spec;
+  spec.duration = 1.0;
+  VideoDecoder decoder(mstest::ensure_clip(spec));
+  FrameConverter converter(decoder);
+  EXPECT_THROW(decoder.ref_current(), Error);  // nothing decoded yet
+  DecodedFrame none;
+  cv::Mat out;
+  EXPECT_THROW(converter.convert(none, out, 320), Error);
+}
+
 // ---- Timestamps and sampling ----------------------------------------------------------------------
 
 TEST(Timestamps, VfrTimestampsMatchGroundTruth) {

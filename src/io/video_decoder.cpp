@@ -105,16 +105,32 @@ int rotation_from_stream(const AVStream* st) {
 
 }  // namespace
 
+// Conversion state: one cached SwsContext and scratch images. VideoDecoder uses one for its own
+// current frame; each FrameConverter has its own. A single instance is used by one thread only.
+struct ConverterCore {
+  AVCodecID codec_id = AV_CODEC_ID_NONE;
+  int rotation = 0;
+  int display_w = 0, display_h = 0;
+  ff::SwsPtr sws;
+  // Parameters the cached SwsContext was built for.
+  int sws_src_w = 0, sws_src_h = 0, sws_dst_w = 0, sws_dst_h = 0;
+  AVPixelFormat sws_src_fmt = AV_PIX_FMT_NONE;
+  AVPixelFormat sws_dst_fmt = AV_PIX_FMT_NONE;
+  int sws_src_range = -1, sws_cs = -1;
+  cv::Mat native_bgr;  // scratch for the two-step path
+  cv::Mat unrotated;   // scratch when rotation metadata must be applied
+
+  void ensure_sws(const AVFrame* f, int dst_w, int dst_h, AVPixelFormat dst_fmt);
+  void scale_into(const AVFrame* f, cv::Mat& dst, int dst_w, int dst_h, bool luma);
+  void convert(const AVFrame* f, cv::Mat& dst, int analysis_long_side, bool fused, bool luma);
+};
+
 struct VideoDecoder::Impl {
   ff::InputFormatPtr fmt;
   ff::CodecContextPtr codec;
   ff::FramePtr frame;
   ff::PacketPtr packet;
-  ff::SwsPtr sws;
-  // Parameters the cached SwsContext was built for.
-  int sws_src_w = 0, sws_src_h = 0, sws_dst_w = 0, sws_dst_h = 0;
-  AVPixelFormat sws_src_fmt = AV_PIX_FMT_NONE;
-  int sws_src_range = -1, sws_cs = -1;
+  ConverterCore conv;
 
   MediaInfo info;
   AVStream* stream = nullptr;
@@ -141,17 +157,11 @@ struct VideoDecoder::Impl {
   std::int64_t hw_frames = 0;
   ff::FramePtr sw_frame;         // destination of av_hwframe_transfer_data
 
-  cv::Mat native_bgr;  // scratch for the two-step path
-  cv::Mat unrotated;   // scratch when rotation metadata must be applied
-
-  void ensure_sws(const AVFrame* f, int dst_w, int dst_h, AVPixelFormat dst_fmt);
   void setup_hwaccel(const AVCodec* decoder, const std::string& name);
   // get_format callback: the hardware format when the decoder offers it, else the first
   // software format.
   static AVPixelFormat pick_format(AVCodecContext* ctx, const AVPixelFormat* formats);
   bool transfer_hw_frame();
-  void scale_into(const AVFrame* f, cv::Mat& dst, int dst_w, int dst_h, bool luma);
-  AVPixelFormat sws_dst_fmt = AV_PIX_FMT_NONE;
 };
 
 AVPixelFormat VideoDecoder::Impl::pick_format(AVCodecContext* ctx, const AVPixelFormat* formats) {
@@ -212,13 +222,12 @@ bool VideoDecoder::Impl::transfer_hw_frame() {
   return true;
 }
 
-void VideoDecoder::Impl::ensure_sws(const AVFrame* f, int dst_w, int dst_h,
-                                    AVPixelFormat dst_fmt) {
+void ConverterCore::ensure_sws(const AVFrame* f, int dst_w, int dst_h, AVPixelFormat dst_fmt) {
   bool implied_full = false;
   const AVPixelFormat src_fmt =
       ff::normalize_pixel_format(static_cast<AVPixelFormat>(f->format), &implied_full);
   const int src_range = (implied_full || f->color_range == AVCOL_RANGE_JPEG) ? 1 : 0;
-  const int cs = ff::sws_colorspace_for(f->colorspace, codec->codec_id, f->height);
+  const int cs = ff::sws_colorspace_for(f->colorspace, codec_id, f->height);
   if (sws && sws_src_w == f->width && sws_src_h == f->height && sws_src_fmt == src_fmt &&
       sws_dst_w == dst_w && sws_dst_h == dst_h && sws_src_range == src_range && sws_cs == cs &&
       sws_dst_fmt == dst_fmt) {
@@ -244,14 +253,33 @@ void VideoDecoder::Impl::ensure_sws(const AVFrame* f, int dst_w, int dst_h,
   sws_dst_fmt = dst_fmt;
 }
 
-void VideoDecoder::Impl::scale_into(const AVFrame* f, cv::Mat& dst, int dst_w, int dst_h,
-                                    bool luma) {
+void ConverterCore::scale_into(const AVFrame* f, cv::Mat& dst, int dst_w, int dst_h, bool luma) {
   ensure_sws(f, dst_w, dst_h, luma ? AV_PIX_FMT_GRAY8 : AV_PIX_FMT_BGR24);
   dst.create(dst_h, dst_w, luma ? CV_8UC1 : CV_8UC3);  // no-op when the shape already matches
   std::uint8_t* dst_data[4] = {dst.data, nullptr, nullptr, nullptr};
   int dst_linesize[4] = {static_cast<int>(dst.step), 0, 0, 0};
   const int rows = sws_scale(sws.get(), f->data, f->linesize, 0, f->height, dst_data, dst_linesize);
   if (rows != dst_h) input_error("pixel format conversion failed");
+}
+
+void ConverterCore::convert(const AVFrame* f, cv::Mat& dst, int analysis_long_side, bool fused,
+                            bool luma) {
+  const cv::Size out = analysis_size(display_w, display_h, analysis_long_side);
+  const bool swap = rotation == 90 || rotation == 270;
+  // Size of the picture before rotation is applied.
+  const int pre_w = swap ? out.height : out.width;
+  const int pre_h = swap ? out.width : out.height;
+  cv::Mat& target = rotation == 0 ? dst : unrotated;
+  if (fused) {
+    scale_into(f, target, pre_w, pre_h, luma);
+  } else {
+    scale_into(f, native_bgr, f->width, f->height, luma);
+    target.create(pre_h, pre_w, luma ? CV_8UC1 : CV_8UC3);
+    cv::resize(native_bgr, target, cv::Size(pre_w, pre_h), 0, 0, cv::INTER_AREA);
+  }
+  if (rotation == 90) cv::rotate(unrotated, dst, cv::ROTATE_90_CLOCKWISE);
+  else if (rotation == 180) cv::rotate(unrotated, dst, cv::ROTATE_180);
+  else if (rotation == 270) cv::rotate(unrotated, dst, cv::ROTATE_90_COUNTERCLOCKWISE);
 }
 
 VideoDecoder::VideoDecoder(const std::string& path, const DecoderOptions& options)
@@ -370,6 +398,10 @@ VideoDecoder::VideoDecoder(const std::string& path, const DecoderOptions& option
   else if (info.real_frame_rate.num > 0) impl_->fallback_fps = info.real_frame_rate.value();
   if (!(impl_->fallback_fps > 0.0) || !std::isfinite(impl_->fallback_fps))
     impl_->fallback_fps = 25.0;
+  impl_->conv.codec_id = par->codec_id;
+  impl_->conv.rotation = info.rotation_degrees;
+  impl_->conv.display_w = info.display_width;
+  impl_->conv.display_h = info.display_height;
 }
 
 VideoDecoder::~VideoDecoder() = default;
@@ -469,23 +501,57 @@ void VideoDecoder::convert_current(cv::Mat& dst, int analysis_long_side, bool fu
   const AVFrame* f = s.frame.get();
   if (s.frame_index < 0 || !f->data[0])
     throw Error(ErrorCategory::Internal, "convert_current called without a decoded frame");
-  const cv::Size out = converted_size(analysis_long_side);
-  const int rot = s.info.rotation_degrees;
-  const bool swap = rot == 90 || rot == 270;
-  // Size of the picture before rotation is applied.
-  const int pre_w = swap ? out.height : out.width;
-  const int pre_h = swap ? out.width : out.height;
-  cv::Mat& target = rot == 0 ? dst : s.unrotated;
-  if (fused) {
-    s.scale_into(f, target, pre_w, pre_h, luma);
-  } else {
-    s.scale_into(f, s.native_bgr, f->width, f->height, luma);
-    target.create(pre_h, pre_w, luma ? CV_8UC1 : CV_8UC3);
-    cv::resize(s.native_bgr, target, cv::Size(pre_w, pre_h), 0, 0, cv::INTER_AREA);
+  s.conv.convert(f, dst, analysis_long_side, fused, luma);
+}
+
+DecodedFrame VideoDecoder::ref_current() const {
+  const Impl& s = *impl_;
+  const AVFrame* f = s.frame.get();
+  if (s.frame_index < 0 || !f->data[0])
+    throw Error(ErrorCategory::Internal, "ref_current called without a decoded frame");
+  DecodedFrame out;
+  out.frame_ = av_frame_alloc();
+  if (out.frame_ == nullptr || av_frame_ref(out.frame_, f) < 0)
+    throw Error(ErrorCategory::Internal, "cannot reference a decoded frame (out of memory)");
+  return out;
+}
+
+DecodedFrame::~DecodedFrame() { reset(); }
+
+DecodedFrame::DecodedFrame(DecodedFrame&& other) noexcept : frame_(other.frame_) {
+  other.frame_ = nullptr;
+}
+
+DecodedFrame& DecodedFrame::operator=(DecodedFrame&& other) noexcept {
+  if (this != &other) {
+    reset();
+    frame_ = other.frame_;
+    other.frame_ = nullptr;
   }
-  if (rot == 90) cv::rotate(s.unrotated, dst, cv::ROTATE_90_CLOCKWISE);
-  else if (rot == 180) cv::rotate(s.unrotated, dst, cv::ROTATE_180);
-  else if (rot == 270) cv::rotate(s.unrotated, dst, cv::ROTATE_90_COUNTERCLOCKWISE);
+  return *this;
+}
+
+void DecodedFrame::reset() noexcept {
+  if (frame_ != nullptr) av_frame_free(&frame_);
+}
+
+FrameConverter::FrameConverter(const VideoDecoder& source) : core_(std::make_unique<ConverterCore>()) {
+  const ConverterCore& from = source.impl_->conv;
+  core_->codec_id = from.codec_id;
+  core_->rotation = from.rotation;
+  core_->display_w = from.display_w;
+  core_->display_h = from.display_h;
+}
+
+FrameConverter::~FrameConverter() = default;
+FrameConverter::FrameConverter(FrameConverter&&) noexcept = default;
+FrameConverter& FrameConverter::operator=(FrameConverter&&) noexcept = default;
+
+void FrameConverter::convert(const DecodedFrame& frame, cv::Mat& dst, int analysis_long_side,
+                             bool fused, bool luma) {
+  if (frame.empty() || !frame.frame_->data[0])
+    throw Error(ErrorCategory::Internal, "FrameConverter::convert called with an empty frame");
+  core_->convert(frame.frame_, dst, analysis_long_side, fused, luma);
 }
 
 std::string VideoDecoder::hwaccel_status() const {

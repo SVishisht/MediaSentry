@@ -145,7 +145,8 @@ Options:
   --quiet                  do not print the summary
   --tuning KEY=0|1         switch one pipeline optimization off or on (repeatable); keys:
                            fused_convert, convert_sampled_only, use_frame_pool,
-                           limit_opencv_threads, luma_fast_path (0 = convert via BGR)
+                           limit_opencv_threads, luma_fast_path (0 = convert via BGR),
+                           convert_in_workers (0 = convert on the decode thread)
 )";
 
 const char* const kBenchHelp =
@@ -168,7 +169,7 @@ Options:
   --hwaccel NAME    none (default) or videotoolbox (macOS hardware decoding)
   --tuning KEY=0|1  switch one optimization off (0) or on (1), for before/after measurements:
                     fused_convert, convert_sampled_only, use_frame_pool, limit_opencv_threads,
-                    luma_fast_path
+                    luma_fast_path, convert_in_workers
 )";
 
 const char* const kHtmlHelp =

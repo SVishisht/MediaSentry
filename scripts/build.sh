@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Configures and builds the library, CLI and tests. Usage: scripts/build.sh [release|debug|asan]
+# Configures and builds the library, CLI and tests. Usage: scripts/build.sh [release|debug|asan|tsan]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PRESET="${1:-release}"

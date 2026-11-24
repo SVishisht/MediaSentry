@@ -7,6 +7,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(MEDIASENTRY_BUILD_TESTS "Build the GoogleTest suite" ON)
 option(MEDIASENTRY_SANITIZE "Build with AddressSanitizer + UndefinedBehaviorSanitizer" OFF)
+option(MEDIASENTRY_TSAN "Build with ThreadSanitizer" OFF)
+if(MEDIASENTRY_SANITIZE AND MEDIASENTRY_TSAN)
+  message(FATAL_ERROR "MEDIASENTRY_SANITIZE and MEDIASENTRY_TSAN cannot be combined")
+endif()
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
@@ -37,6 +41,10 @@ function(mediasentry_target_options target)
     target_compile_options(${target} PRIVATE
       -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -O1)
     target_link_options(${target} PRIVATE -fsanitize=address,undefined)
+  endif()
+  if(MEDIASENTRY_TSAN)
+    target_compile_options(${target} PRIVATE -fsanitize=thread -fno-omit-frame-pointer -O1)
+    target_link_options(${target} PRIVATE -fsanitize=thread)
   endif()
 endfunction()
 
@@ -107,6 +115,9 @@ if(MEDIASENTRY_BUILD_TESTS)
   if(MEDIASENTRY_SANITIZE)
     # Enables the sanitizer default-option hooks in tests/cpp/test_support.cpp.
     target_compile_definitions(mediasentry_tests PRIVATE MEDIASENTRY_SANITIZE=1)
+  endif()
+  if(MEDIASENTRY_TSAN)
+    target_compile_definitions(mediasentry_tests PRIVATE MEDIASENTRY_TSAN=1)
   endif()
   gtest_discover_tests(mediasentry_tests
     DISCOVERY_TIMEOUT 120

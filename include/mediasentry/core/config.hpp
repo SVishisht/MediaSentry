@@ -67,6 +67,7 @@ struct PipelineTuning {
   bool use_frame_pool = true;        // false: allocate a fresh buffer per sampled frame
   bool limit_opencv_threads = true;  // false: leave OpenCV's internal thread pool alone
   bool luma_fast_path = true;        // false: YUV -> BGR -> grey (the features/v1 path)
+  bool convert_in_workers = true;    // false: convert on the decode thread (threads > 1 only)
   // Parses "key=value" (value 0/1). Throws Error(Usage) for unknown keys.
   void apply(const std::string& assignment);
   nlohmann::ordered_json to_json() const;

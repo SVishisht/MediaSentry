@@ -35,6 +35,9 @@ HC="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
 [ "$HC" -gt 8 ] && HC=8
 THREADS="1,2,4"
 case ",$THREADS," in *",$HC,"*) ;; *) THREADS="$THREADS,$HC" ;; esac
+# Thread counts for the convert_in_workers pair (it only applies with 2 or more threads).
+PAIR_THREADS="2,4"
+case ",$PAIR_THREADS," in *",$HC,"*) ;; *) [ "$HC" -gt 4 ] && PAIR_THREADS="$PAIR_THREADS,$HC" ;; esac
 
 echo "== inputs (H.264 via the project's encoder)"
 if [ -n "${BENCH_ONLY:-}" ] && [ -f "$MEDIA/bench_720p.mp4" ] && [ -f "$MEDIA/bench_1080p.mp4" ]; then
@@ -78,13 +81,16 @@ run opt_frame_pool_on  bench_720p.mp4 --threads 2 --every-n 1 --tuning use_frame
 run opt_opencv_threads_off bench_720p.mp4 --threads 2 --every-n 1 --tuning limit_opencv_threads=0
 run opt_opencv_threads_on  bench_720p.mp4 --threads 2 --every-n 1 --tuning limit_opencv_threads=1
 # 5. Luma fast path: sws_scale writes 8-bit grey vs YUV -> BGR -> cvtColor grey.
-run opt_luma_fast_path_off bench_720p.mp4 --threads 1 --every-n 1 --tuning luma_fast_path=0
-run opt_luma_fast_path_on  bench_720p.mp4 --threads 1 --every-n 1 --tuning luma_fast_path=1
+run opt_luma_fast_path_off bench_720p.mp4 --threads 1,2 --every-n 1 --tuning luma_fast_path=0
+run opt_luma_fast_path_on  bench_720p.mp4 --threads 1,2 --every-n 1 --tuning luma_fast_path=1
 # 6. macOS only: VideoToolbox hardware decoding vs software decoding (same settings).
 if [ "$(uname -s)" = "Darwin" ]; then
   run opt_hwaccel_off bench_720p.mp4 --threads 1 --every-n 1
   run opt_hwaccel_on  bench_720p.mp4 --threads 1 --every-n 1 --hwaccel videotoolbox
 fi
+# 7. Conversion in the worker threads vs on the decode thread.
+run opt_convert_in_workers_off bench_720p.mp4 --threads "$PAIR_THREADS" --every-n 1 --tuning convert_in_workers=0
+run opt_convert_in_workers_on  bench_720p.mp4 --threads "$PAIR_THREADS" --every-n 1 --tuning convert_in_workers=1
 
 PYTHONPATH="$PWD/python" "$PY" -m mediasentry_ml.bench_report --results-dir "$OUT" --out "$OUT/summary.md"
 echo "done: $OUT/*.json and $OUT/summary.md"

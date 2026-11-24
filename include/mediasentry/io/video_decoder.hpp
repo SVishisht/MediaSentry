@@ -15,6 +15,8 @@
 
 #include "mediasentry/core/frame.hpp"
 
+struct AVFrame;
+
 namespace mediasentry {
 
 struct MediaInfo {
@@ -49,6 +51,29 @@ struct DecoderOptions {
   // created, or the decoder does not support it for this stream, decoding silently falls back
   // to software and hwaccel_status() / warnings() say why.
   std::string hwaccel = "none";
+};
+
+class FrameConverter;
+struct ConverterCore;
+
+// A reference to a decoded frame (FFmpeg reference counting, no pixel copy). The decoder can
+// keep decoding while the frame is converted on another thread. Move-only.
+class DecodedFrame {
+ public:
+  DecodedFrame() noexcept = default;
+  ~DecodedFrame();
+  DecodedFrame(DecodedFrame&& other) noexcept;
+  DecodedFrame& operator=(DecodedFrame&& other) noexcept;
+  DecodedFrame(const DecodedFrame&) = delete;
+  DecodedFrame& operator=(const DecodedFrame&) = delete;
+
+  bool empty() const noexcept { return frame_ == nullptr; }
+  void reset() noexcept;  // drops the reference
+
+ private:
+  friend class VideoDecoder;
+  friend class FrameConverter;
+  AVFrame* frame_ = nullptr;
 };
 
 class VideoDecoder {
@@ -90,6 +115,9 @@ class VideoDecoder {
   // luma from RGB.
   void convert_current(cv::Mat& dst, int analysis_long_side, bool fused = true, bool luma = false);
 
+  // A new reference to the current frame, for conversion elsewhere with a FrameConverter.
+  DecodedFrame ref_current() const;
+
   // "software", or the hardware device type that decoded at least one frame.
   std::string hwaccel_status() const;
   // Frames that came out of the hardware decoder (0 for software decoding).
@@ -99,8 +127,29 @@ class VideoDecoder {
   std::vector<std::string> warnings() const;
 
  private:
+  friend class FrameConverter;
   struct Impl;
   std::unique_ptr<Impl> impl_;
+};
+
+// Converts DecodedFrames exactly as VideoDecoder::convert_current converts the current frame
+// (same scaling, colour handling and rotation), with its own SwsContext cache. One instance per
+// thread; it copies only the stream parameters from the decoder, so the decoder may keep
+// decoding meanwhile. Not copyable; movable.
+class FrameConverter {
+ public:
+  explicit FrameConverter(const VideoDecoder& source);
+  ~FrameConverter();
+  FrameConverter(FrameConverter&&) noexcept;
+  FrameConverter& operator=(FrameConverter&&) noexcept;
+  FrameConverter(const FrameConverter&) = delete;
+  FrameConverter& operator=(const FrameConverter&) = delete;
+
+  void convert(const DecodedFrame& frame, cv::Mat& dst, int analysis_long_side, bool fused = true,
+               bool luma = false);
+
+ private:
+  std::unique_ptr<ConverterCore> core_;
 };
 
 }  // namespace mediasentry

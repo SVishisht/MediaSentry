@@ -173,6 +173,7 @@ void PipelineTuning::apply(const std::string& assignment) {
   else if (key == "use_frame_pool") use_frame_pool = b;
   else if (key == "limit_opencv_threads") limit_opencv_threads = b;
   else if (key == "luma_fast_path") luma_fast_path = b;
+  else if (key == "convert_in_workers") convert_in_workers = b;
   else usage("unknown --tuning key '" + key + "'");
 }
 
@@ -183,6 +184,7 @@ nlohmann::ordered_json PipelineTuning::to_json() const {
   j["use_frame_pool"] = use_frame_pool;
   j["limit_opencv_threads"] = limit_opencv_threads;
   j["luma_fast_path"] = luma_fast_path;
+  j["convert_in_workers"] = convert_in_workers;
   return j;
 }
 

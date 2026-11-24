@@ -116,3 +116,26 @@ const char* __lsan_default_options() { return "print_suppressions=0"; }
 const char* __ubsan_default_options() { return "print_stacktrace=1"; }
 }
 #endif
+
+#if defined(MEDIASENTRY_TSAN)
+// ThreadSanitizer build (tsan preset). OpenCV's parallel_for runs on TBB, which is not
+// instrumented, so TSan cannot see its synchronization and reports races inside OpenCV
+// functions. OpenCV's own threading is switched off for the test binary instead of suppressing
+// OpenCV frames, so that every thread TSan sees is one MediaSentry or libavcodec started.
+#include <opencv2/core.hpp>
+namespace {
+const bool kOpenCvSingleThreaded = [] {
+  cv::setNumThreads(1);
+  return true;
+}();
+}  // namespace
+// FFmpeg is not instrumented either: libavcodec's frame threads and libavutil's atomic buffer
+// reference counts synchronize in code TSan cannot see, so reports whose stack passes through
+// those libraries are suppressed, as is a lock-order report inside GDAL (OpenCV's reader for
+// some image formats). MediaSentry's own queues, pool, frame hand-off (held[] in pipeline.cpp)
+// and result buffers are still checked.
+extern "C" const char* __tsan_default_suppressions() {
+  return "race:libavutil.so\nrace:libavcodec.so\nrace:libswscale.so\n"
+         "deadlock:libgdal.so\n";
+}
+#endif

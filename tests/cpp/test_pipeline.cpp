@@ -373,6 +373,17 @@ TEST(Pipeline, TuningSwitchesDoNotChangeResultsExceptScalingPath) {
   cfg.threads = 1;
   EXPECT_EQ(report_without_performance(analyze_video(clip, cfg, model(), t), cfg, clip).dump(),
             reference);
+  // Converting on the decode thread instead of in the workers, at several thread counts.
+  PipelineTuning on_decode_thread;
+  on_decode_thread.convert_in_workers = false;
+  for (int threads : {2, 4}) {
+    cfg.threads = threads;
+    EXPECT_EQ(report_without_performance(analyze_video(clip, cfg, model(), on_decode_thread), cfg,
+                                         clip)
+                  .dump(),
+              reference)
+        << threads;
+  }
 }
 
 TEST(Pipeline, VfrClipIsSampledByTimestamp) {
