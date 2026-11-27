@@ -202,7 +202,7 @@ apt (now `scripts/setup_linux.sh`).
 
 ## D17. Benchmark reruns are filtered, not partial
 
-- Context: the cloud session was stopped while `scripts/bench.sh` was running; the last two
+- Context: the benchmark VM was shut down while `scripts/bench.sh` was running; the last two
   optimization pairs had not finished.
 - Decision: `BENCH_ONLY="<prefixes>"` reruns selected runs and reuses the existing inputs. Both
   halves of an interrupted before/after pair are rerun so that each pair is measured in one
