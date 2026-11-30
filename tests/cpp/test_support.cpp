@@ -132,10 +132,12 @@ const bool kOpenCvSingleThreaded = [] {
 // FFmpeg is not instrumented either: libavcodec's frame threads and libavutil's atomic buffer
 // reference counts synchronize in code TSan cannot see, so reports whose stack passes through
 // those libraries are suppressed, as is a lock-order report inside GDAL (OpenCV's reader for
-// some image formats). MediaSentry's own queues, pool, frame hand-off (held[] in pipeline.cpp)
-// and result buffers are still checked.
+// some image formats). libx265 (used when a test writes an HEVC clip) runs its own worker
+// threads, which TSan cannot follow either; reports whose stack passes through it are
+// suppressed too. MediaSentry's own queues, pool, frame hand-off (held[] in pipeline.cpp) and
+// result buffers are still checked.
 extern "C" const char* __tsan_default_suppressions() {
-  return "race:libavutil.so\nrace:libavcodec.so\nrace:libswscale.so\n"
+  return "race:libavutil.so\nrace:libavcodec.so\nrace:libswscale.so\nrace:libx265.so\n"
          "deadlock:libgdal.so\n";
 }
 #endif

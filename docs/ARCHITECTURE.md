@@ -133,8 +133,9 @@ calling thread:   reorder by sample index, compute signature differences in orde
   (`docs/PERFORMANCE.md`, optimization 4).
 - **Race checking.** The C++ suite also runs under ThreadSanitizer (`tsan` preset, CI). FFmpeg
   and OpenCV are not instrumented, so OpenCV's own threading is off in that build and reports
-  inside libavcodec, libavutil and libswscale are suppressed (`tests/cpp/test_support.cpp`);
-  MediaSentry's queue, pool, frame hand-off and result buffers are checked.
+  inside libavcodec, libavutil, libswscale and libx265 are suppressed
+  (`tests/cpp/test_support.cpp`); MediaSentry's queue, pool, frame hand-off and result buffers
+  are checked.
 - **Errors and cancellation.** Any exception in a thread aborts the queue and the pool, wakes
   every blocked thread, joins all threads and is rethrown in the calling thread. SIGINT sets an
   atomic flag (the handler does nothing else); the decode loop polls it once per frame, and the

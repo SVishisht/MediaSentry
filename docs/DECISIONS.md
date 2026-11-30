@@ -450,9 +450,11 @@ apt (now `scripts/setup_linux.sh`).
   them; peak RSS rose from 112.0 to 142.8 MiB in that pair.
 - Checking: the change adds cross-thread ownership, so the C++ suite now also runs under
   ThreadSanitizer (`tsan` preset, CI). FFmpeg and OpenCV are not instrumented: OpenCV's own
-  threading is off in that build, reports inside libavcodec/libavutil/libswscale and a GDAL
-  lock-order report are suppressed, and one test that deliberately turns on OpenCV's TBB pool is
-  skipped.
+  threading is off in that build, reports inside libavcodec/libavutil/libswscale/libx265 and a
+  GDAL lock-order report are suppressed, and one test that deliberately turns on OpenCV's TBB
+  pool is skipped. libx265 was added after the first CI run on Ubuntu 24.04, where its own
+  encoder threads produced a report while a test wrote an HEVC clip (`Formats/MediaMatrix`,
+  `hevc_mp4`).
 - Not yet measured: the Apple M3 Pro results (`bench/results/macos/`) predate this change.
 
 ## D37. Luma fast path stays the default (closes D34)
