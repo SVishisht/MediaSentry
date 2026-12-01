@@ -158,8 +158,7 @@ export function Evidence() {
             </p>
             <p className="text-base">
               What is still open: it reported {falseFreezes} freezes in {cleanClips} clean real clips, where nothing was
-              wrong but nothing moved either. Problems made by a real camera, rather than added afterwards, have not been
-              tested yet.
+              wrong but nothing moved either.
             </p>
           </div>
           <Chart />
